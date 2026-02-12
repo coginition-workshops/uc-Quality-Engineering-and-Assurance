@@ -28,6 +28,7 @@ export default function AdminDashboard() {
   const router = useRouter();
   const [agent1Report, setAgent1Report] = useState<AgentReport>(initialReport);
   const [agent2Report, setAgent2Report] = useState<AgentReport>(initialReport);
+  const [agent3Report, setAgent3Report] = useState<AgentReport>(initialReport);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -39,8 +40,9 @@ export default function AdminDashboard() {
     return null;
   }
 
-  const triggerAgent = (agentNum: 1 | 2) => {
-    const setReport = agentNum === 1 ? setAgent1Report : setAgent2Report;
+  const triggerAgent = (agentNum: 1 | 2 | 3) => {
+    const reportSetters = { 1: setAgent1Report, 2: setAgent2Report, 3: setAgent3Report };
+    const setReport = reportSetters[agentNum];
     setReport({
       status: "running",
       output: "",
@@ -134,6 +136,20 @@ export default function AdminDashboard() {
             onTrigger={() => triggerAgent(2)}
             color="emerald"
           />
+
+          <AgentCard
+            agentNum={3}
+            title="Agent 3: Code Modification & Deploy"
+            description="Removes the beforeEach block from checkout.spec.ts (test.describe wrapper, HomePage goto, addProductToCart) and pushes the change to the remote branch."
+            icon={
+              <svg className="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            }
+            report={agent3Report}
+            onTrigger={() => triggerAgent(3)}
+            color="amber"
+          />
         </div>
       </div>
     </div>
@@ -155,7 +171,7 @@ function AgentCard({
   icon: React.ReactNode;
   report: AgentReport;
   onTrigger: () => void;
-  color: "blue" | "emerald";
+  color: "blue" | "emerald" | "amber";
 }) {
   const colorClasses = {
     blue: {
@@ -169,6 +185,12 @@ function AgentCard({
       border: "border-emerald-200",
       button: "bg-emerald-600 hover:bg-emerald-700",
       iconBg: "bg-emerald-100",
+    },
+    amber: {
+      bg: "bg-amber-50",
+      border: "border-amber-200",
+      button: "bg-amber-600 hover:bg-amber-700",
+      iconBg: "bg-amber-100",
     },
   };
 
