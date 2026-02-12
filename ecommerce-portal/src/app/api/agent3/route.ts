@@ -6,17 +6,39 @@ import fs from "fs";
 
 const execAsync = promisify(exec);
 
+function jsonResponse(
+  success: boolean,
+  output: string[],
+  total: number,
+  passed: number,
+  failed: number,
+  errors: string[]
+) {
+  return NextResponse.json({
+    success,
+    output: output.join("\n"),
+    summary: { total, passed, failed, errors },
+  });
+}
+
 export async function POST() {
-  const projectRoot = process.cwd();
-  const filePath = path.join(projectRoot, "tests", "checkout.spec.ts");
   const output: string[] = [];
   const errors: string[] = [];
 
-  output.push("=== Agent 3: Code Modification & Deploy ===\n");
-  output.push(`Timestamp: ${new Date().toISOString()}\n`);
-
   try {
+    const projectRoot = process.cwd();
+    const filePath = path.join(projectRoot, "tests", "checkout.spec.ts");
+
+    output.push("=== Agent 3: Code Modification & Deploy ===\n");
+    output.push(`Timestamp: ${new Date().toISOString()}\n`);
     output.push("--- Step 1: Reading checkout.spec.ts ---\n");
+
+    if (!fs.existsSync(filePath)) {
+      errors.push("tests/checkout.spec.ts not found");
+      output.push("  ERROR: tests/checkout.spec.ts not found");
+      return jsonResponse(false, output, 1, 0, 1, errors);
+    }
+
     const originalContent = fs.readFileSync(filePath, "utf-8");
     const originalLines = originalContent.split("\n");
     output.push(`  Original file: ${originalLines.length} lines\n`);
@@ -85,6 +107,15 @@ export async function POST() {
 
     output.push(`\n  Total lines removed: ${removedCount}`);
 
+    if (removedCount === 0) {
+      output.push("\n--- Skipping Steps 3-5: No changes needed ---\n");
+      output.push("  The beforeEach block and describe wrapper have already been removed.");
+      output.push("\n\n=== MODIFICATION SUMMARY ===\n");
+      output.push("File: tests/checkout.spec.ts");
+      output.push("Status: NO CHANGES NEEDED - already clean");
+      return jsonResponse(true, output, 1, 1, 0, errors);
+    }
+
     output.push("\n--- Step 3: Writing modified file ---\n");
     const newContent = newLines.join("\n");
     fs.writeFileSync(filePath, newContent, "utf-8");
@@ -114,12 +145,19 @@ export async function POST() {
         timeout: 5000,
       });
       const branch = branchOut.trim();
-      const { stdout: pushOut, stderr: pushErr } = await execAsync(
-        `git push origin ${branch} 2>&1`,
-        { cwd: projectRoot, timeout: 30000 }
-      );
-      output.push(`  Pushed to branch: ${branch}`);
-      output.push(`  ${(pushOut + pushErr).trim()}`);
+
+      if (branch === "HEAD") {
+        output.push("  Skipping push: repository is in detached HEAD state.");
+        output.push("  Changes have been committed locally but cannot be pushed without a branch.");
+        errors.push("Detached HEAD - push skipped");
+      } else {
+        const { stdout: pushOut, stderr: pushErr } = await execAsync(
+          `git push origin ${branch} 2>&1`,
+          { cwd: projectRoot, timeout: 15000 }
+        );
+        output.push(`  Pushed to branch: ${branch}`);
+        output.push(`  ${(pushOut + pushErr).trim()}`);
+      }
     } catch (pushErr: unknown) {
       const err = pushErr as { message?: string; stdout?: string; stderr?: string };
       output.push(`  Push output: ${(err.stdout || "") + (err.stderr || "")}`);
@@ -134,30 +172,14 @@ export async function POST() {
     output.push(`  - test.beforeEach (HomePage goto + addProductToCart)`);
     output.push(`Status: ${errors.length === 0 ? "CHANGES PUSHED SUCCESSFULLY" : "COMPLETED WITH WARNINGS"}`);
 
-    return NextResponse.json({
-      success: errors.length === 0,
-      output: output.join("\n"),
-      summary: {
-        total: removedCount,
-        passed: removedCount,
-        failed: errors.length,
-        errors,
-      },
-    });
+    const steps = 5;
+    const passedSteps = steps - errors.length;
+    return jsonResponse(errors.length === 0, output, steps, passedSteps, errors.length, errors);
   } catch (err: unknown) {
     const error = err as { message?: string };
-    errors.push(error.message || "Unknown error");
-    output.push(`\nERROR: ${error.message}`);
-
-    return NextResponse.json({
-      success: false,
-      output: output.join("\n"),
-      summary: {
-        total: 1,
-        passed: 0,
-        failed: 1,
-        errors,
-      },
-    });
+    const msg = error.message || "Unknown error";
+    errors.push(msg);
+    output.push(`\nERROR: ${msg}`);
+    return jsonResponse(false, output, 1, 0, 1, errors);
   }
 }

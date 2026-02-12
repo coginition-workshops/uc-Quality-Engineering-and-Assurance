@@ -54,6 +54,25 @@ export default function AdminDashboard() {
     xhr.open("POST", `/api/agent${agentNum}`);
     xhr.setRequestHeader("Content-Type", "application/json");
     xhr.onload = () => {
+      if (xhr.status !== 200) {
+        setReport({
+          status: "error",
+          output: `Agent returned HTTP ${xhr.status}. Response:\n${xhr.responseText.substring(0, 500)}`,
+          timestamp: new Date().toISOString(),
+          summary: null,
+        });
+        return;
+      }
+      const contentType = xhr.getResponseHeader("Content-Type") || "";
+      if (!contentType.includes("application/json")) {
+        setReport({
+          status: "error",
+          output: `Unexpected response type: ${contentType}.\n${xhr.responseText.substring(0, 500)}`,
+          timestamp: new Date().toISOString(),
+          summary: null,
+        });
+        return;
+      }
       try {
         const data = JSON.parse(xhr.responseText);
         setReport({
@@ -65,7 +84,7 @@ export default function AdminDashboard() {
       } catch {
         setReport({
           status: "error",
-          output: "Failed to parse agent response.",
+          output: `Failed to parse agent response.\n${xhr.responseText.substring(0, 500)}`,
           timestamp: new Date().toISOString(),
           summary: null,
         });
