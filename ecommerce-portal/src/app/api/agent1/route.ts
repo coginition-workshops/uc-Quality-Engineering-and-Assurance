@@ -180,6 +180,50 @@ export async function POST() {
   output.push(`  Unique data-testid selectors used: ${allTestIds.size}`);
   allTestIds.forEach((id) => output.push(`    - ${id}`));
 
+  output.push("\n--- Step 8: Analyzing test dependencies & prerequisites ---\n");
+  for (const specFile of specFiles) {
+    const filePath = path.join(testsDir, specFile);
+    const content = fs.readFileSync(filePath, "utf-8");
+    const hasBeforeEach = content.includes("test.beforeEach");
+    const usesCheckoutPage = content.includes("CheckoutPage");
+    const usesCartPage = content.includes("CartPage");
+
+    if ((usesCheckoutPage || usesCartPage) && specFile.includes("checkout")) {
+      const testBlocks = content.split(/\ntest\(/);
+      let testsWithoutSetup = 0;
+      const missingSetupTests: string[] = [];
+
+      for (let i = 1; i < testBlocks.length; i++) {
+        const block = testBlocks[i];
+        const titleMatch = block.match(/^["'`]([^"'`]+)["'`]/);
+        const testTitle = titleMatch ? titleMatch[1] : `test #${i}`;
+        const hasInlineCartSetup = block.includes("addProductToCart");
+        const navigatesToCheckout = block.includes("checkoutPage.goto") || block.includes("proceedCheckout");
+
+        if (navigatesToCheckout && !hasInlineCartSetup && !hasBeforeEach) {
+          testsWithoutSetup++;
+          missingSetupTests.push(testTitle);
+        }
+      }
+
+      if (testsWithoutSetup > 0) {
+        output.push(`  ${specFile}: DEPENDENCY ISSUES FOUND`);
+        output.push(`    - ${testsWithoutSetup} test(s) navigate to checkout/cart without adding products first`);
+        output.push(`    - Missing beforeEach hook for cart setup`);
+        output.push(`    - Affected tests:`);
+        missingSetupTests.forEach((t) => {
+          output.push(`      * "${t}" - no addProductToCart before checkout`);
+          errors.push(`${specFile}: "${t}" missing cart setup - will fail at runtime`);
+        });
+        issueCount += testsWithoutSetup;
+      } else {
+        output.push(`  ${specFile}: All tests have proper prerequisites`);
+      }
+    } else {
+      output.push(`  ${specFile}: No dependency issues detected`);
+    }
+  }
+
   output.push("\n\n=== VALIDATION SUMMARY ===\n");
   output.push(`Total files analyzed: ${totalFiles + 1}`);
   output.push(`Valid files: ${validFiles}`);
