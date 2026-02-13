@@ -4,8 +4,14 @@ import { CartPage } from "./pages/CartPage";
 import { CheckoutPage } from "./pages/CheckoutPage";
 import { testUser } from "./fixtures/test-data";
 
+async function addItemToCart(page: import("@playwright/test").Page) {
+  const homePage = new HomePage(page);
+  await homePage.goto();
+  await homePage.addProductToCart(1);
+}
 
 test("should navigate to checkout from cart", async ({ page }) => {
+  await addItemToCart(page);
   const cartPage = new CartPage(page);
   await cartPage.goto();
   await cartPage.proceedCheckout();
@@ -15,6 +21,7 @@ test("should navigate to checkout from cart", async ({ page }) => {
 });
 
 test("should display order summary on checkout page", async ({ page }) => {
+  await addItemToCart(page);
   const checkoutPage = new CheckoutPage(page);
   await checkoutPage.goto();
 
@@ -24,6 +31,7 @@ test("should display order summary on checkout page", async ({ page }) => {
 });
 
 test("should show validation errors for empty form submission", async ({ page }) => {
+  await addItemToCart(page);
   const checkoutPage = new CheckoutPage(page);
   await checkoutPage.goto();
   await checkoutPage.placeOrder();
@@ -40,6 +48,7 @@ test("should show validation errors for empty form submission", async ({ page })
 });
 
 test("should show error for invalid email format", async ({ page }) => {
+  await addItemToCart(page);
   const checkoutPage = new CheckoutPage(page);
   await checkoutPage.goto();
 
@@ -50,6 +59,7 @@ test("should show error for invalid email format", async ({ page }) => {
 });
 
 test("should show error for short card number", async ({ page }) => {
+  await addItemToCart(page);
   const checkoutPage = new CheckoutPage(page);
   await checkoutPage.goto();
 
@@ -60,6 +70,7 @@ test("should show error for short card number", async ({ page }) => {
 });
 
 test("should show error for short CVV", async ({ page }) => {
+  await addItemToCart(page);
   const checkoutPage = new CheckoutPage(page);
   await checkoutPage.goto();
 
@@ -70,6 +81,7 @@ test("should show error for short CVV", async ({ page }) => {
 });
 
 test("should successfully place an order with valid data", async ({ page }) => {
+  await addItemToCart(page);
   const checkoutPage = new CheckoutPage(page);
   await checkoutPage.goto();
 
@@ -81,6 +93,7 @@ test("should successfully place an order with valid data", async ({ page }) => {
 });
 
 test("should navigate back to shopping after order confirmation", async ({ page }) => {
+  await addItemToCart(page);
   const checkoutPage = new CheckoutPage(page);
   await checkoutPage.goto();
 
@@ -94,6 +107,7 @@ test("should navigate back to shopping after order confirmation", async ({ page 
 });
 
 test("should show processing state during order submission", async ({ page }) => {
+  await addItemToCart(page);
   const checkoutPage = new CheckoutPage(page);
   await checkoutPage.goto();
 
@@ -104,6 +118,7 @@ test("should show processing state during order submission", async ({ page }) =>
 });
 
 test("should clear cart after successful order", async ({ page }) => {
+  await addItemToCart(page);
   const checkoutPage = new CheckoutPage(page);
   await checkoutPage.goto();
 
@@ -119,6 +134,7 @@ test("complete end-to-end checkout flow", async ({ page }) => {
   const homePage = new HomePage(page);
   await homePage.goto();
 
+  await homePage.addProductToCart(1);
   await homePage.addProductToCart(2);
   await homePage.addProductToCart(3);
 

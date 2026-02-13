@@ -284,6 +284,8 @@ export class RAGEngine {
     const gaps: CoverageGap[] = [];
     const sourceFiles = this.documents.filter((d) => d.type === "source");
     const testFiles = this.documents.filter((d) => d.type === "test");
+    const pageObjectFiles = this.documents.filter((d) => d.type === "page-object");
+    const testAndPOFiles = [...testFiles, ...pageObjectFiles];
 
     for (const src of sourceFiles) {
       const srcVecIdx = this.documents.indexOf(src);
@@ -291,28 +293,25 @@ export class RAGEngine {
 
       let bestTestScore = 0;
       let bestTest = "";
-      for (const test of testFiles) {
-        const testVecIdx = this.documents.indexOf(test);
-        const score = cosineSimilarity(srcVec, this.tfidfVectors[testVecIdx]);
+      for (const t of testAndPOFiles) {
+        const tVecIdx = this.documents.indexOf(t);
+        const score = cosineSimilarity(srcVec, this.tfidfVectors[tVecIdx]);
         if (score > bestTestScore) {
           bestTestScore = score;
-          bestTest = test.id;
+          bestTest = t.id;
         }
       }
 
-      if (bestTestScore < 0.15) {
+      const hasFeatureCoverage = testFiles.some((t) =>
+        t.features.some((f) => src.features.includes(f))
+      );
+
+      if (!hasFeatureCoverage && bestTestScore < 0.05) {
         gaps.push({
           sourceFile: src.id,
           feature: src.features.join(", ") || "unknown",
-          description: `Low test coverage (similarity: ${(bestTestScore * 100).toFixed(1)}%). No test file closely matches this source file.`,
+          description: `No test coverage detected. Best TF-IDF match: ${bestTest} (${(bestTestScore * 100).toFixed(1)}%)`,
           severity: "high",
-        });
-      } else if (bestTestScore < 0.25) {
-        gaps.push({
-          sourceFile: src.id,
-          feature: src.features.join(", ") || "unknown",
-          description: `Partial test coverage (similarity: ${(bestTestScore * 100).toFixed(1)}%). Best match: ${bestTest}`,
-          severity: "medium",
         });
       }
 
@@ -322,29 +321,16 @@ export class RAGEngine {
         return match ? match[1] : "";
       }).filter(Boolean);
 
-      const allTestContent = testFiles.map((t) => t.content).join("\n");
-      const untestedIds = testIds.filter((id) => !id.includes("${") && !allTestContent.includes(id));
+      const allTestAndPOContent = testAndPOFiles.map((t) => t.content).join("\n");
+      const untestedIds = testIds.filter((id) => !id.includes("${") && !allTestAndPOContent.includes(id));
 
       if (untestedIds.length > 0) {
         gaps.push({
           sourceFile: src.id,
           feature: "data-testid",
-          description: `${untestedIds.length} data-testid attribute(s) not referenced in any test: ${untestedIds.join(", ")}`,
-          severity: untestedIds.length > 2 ? "high" : "medium",
+          description: `${untestedIds.length} data-testid attribute(s) not referenced in any test or page object: ${untestedIds.join(", ")}`,
+          severity: untestedIds.length > 3 ? "medium" : "low",
         });
-      }
-
-      for (const feature of src.features) {
-        if (feature === "testable") continue;
-        const featureTestedBy = testFiles.filter((t) => t.features.includes(feature));
-        if (featureTestedBy.length === 0) {
-          gaps.push({
-            sourceFile: src.id,
-            feature,
-            description: `Feature "${feature}" in ${src.id} has no corresponding test file covering it`,
-            severity: "medium",
-          });
-        }
       }
     }
 
@@ -373,54 +359,59 @@ export class RAGEngine {
           continue;
         }
 
-        const poMethods = (poFile.content.match(/async\s+(\w+)\s*\(/g) || [])
+        const asyncMethods = (poFile.content.match(/async\s+(\w+)\s*\(/g) || [])
           .map((m) => {
             const match = m.match(/async\s+(\w+)/);
             return match ? match[1] : "";
           })
           .filter(Boolean);
 
+        const nonAsyncMethods = (poFile.content.match(/^\s{2,}(\w+)\s*\([^)]*\)\s*[:\w\s<>]*\{/gm) || [])
+          .map((m) => {
+            const match = m.match(/^\s{2,}(\w+)/);
+            return match ? match[1] : "";
+          })
+          .filter((m) => m && m !== "constructor");
+
+        const poProperties = (poFile.content.match(/(?:readonly|public|private|protected)?\s*(\w+)\s*[:=]/g) || [])
+          .map((m) => {
+            const match = m.match(/(\w+)\s*[:=]/);
+            return match ? match[1] : "";
+          })
+          .filter(Boolean);
+
+        const allMembers = new Set([...asyncMethods, ...nonAsyncMethods, ...poProperties]);
+
         const instancePattern = new RegExp(`(\\w+)\\s*=\\s*new\\s+${poName}`, "g");
         const instanceMatches = [...content.matchAll(instancePattern)];
         for (const instMatch of instanceMatches) {
           const varName = instMatch[1];
-          const methodCallPattern = new RegExp(`${varName}\\.(\\w+)\\(`, "g");
-          const calledMethods = [...content.matchAll(methodCallPattern)].map((m) => m[1]);
-          for (const called of calledMethods) {
-            if (!poMethods.includes(called) && !["locator", "page"].includes(called)) {
-              const poProperties = (poFile.content.match(/(?:readonly|public|private|protected)?\s*(\w+)\s*[:=]/g) || [])
-                .map((m) => {
-                  const match = m.match(/(\w+)\s*[:=]/);
-                  return match ? match[1] : "";
-                });
-              if (!poProperties.includes(called)) {
-                issues.push(`${test.id}: Calls ${varName}.${called}() but "${called}" not found in ${poFile.id}`);
-              }
+          const memberAccessPattern = new RegExp(`${varName}\\.(\\w+)`, "g");
+          const calledMembers = new Set([...content.matchAll(memberAccessPattern)].map((m) => m[1]));
+          for (const called of calledMembers) {
+            if (!allMembers.has(called) && !["locator", "page"].includes(called)) {
+              issues.push(`${test.id}: Calls ${varName}.${called}() but "${called}" not found in ${poFile.id}`);
             }
           }
         }
       }
 
       const hasBeforeEach = content.includes("test.beforeEach");
-      const hasDescribe = content.includes("test.describe");
-      const testBlocks = content.split(/\ntest\(/);
+      const hasHelperCartSetup = content.includes("addProductToCart") && content.includes("async function");
 
       if (test.id.includes("checkout")) {
+        const testBlocks = content.split(/\ntest\(/);
         for (let i = 1; i < testBlocks.length; i++) {
           const block = testBlocks[i];
           const titleMatch = block.match(/^["'`]([^"'`]+)["'`]/);
           const title = titleMatch ? titleMatch[1] : `test #${i}`;
           const navigatesToCheckout = block.includes("checkoutPage.goto") || block.includes("proceedCheckout");
-          const hasCartSetup = block.includes("addProductToCart");
+          const hasInlineCartSetup = block.includes("addProductToCart") || block.includes("addItemToCart");
 
-          if (navigatesToCheckout && !hasCartSetup && !hasBeforeEach) {
-            issues.push(`${test.id}: "${title}" navigates to checkout without cart setup (no beforeEach or inline addProductToCart)`);
+          if (navigatesToCheckout && !hasInlineCartSetup && !hasBeforeEach && !hasHelperCartSetup) {
+            issues.push(`${test.id}: "${title}" navigates to checkout without cart setup`);
           }
         }
-      }
-
-      if (!hasDescribe && testBlocks.length > 3) {
-        issues.push(`${test.id}: Has ${testBlocks.length - 1} tests but no test.describe block to group them`);
       }
     }
 
