@@ -186,6 +186,7 @@ export async function POST() {
     const filePath = path.join(testsDir, specFile);
     const content = fs.readFileSync(filePath, "utf-8");
     const hasBeforeEach = content.includes("test.beforeEach");
+    const hasHelperCartSetup = content.includes("function addItemToCart") || content.includes("const addItemToCart");
     const usesCheckoutPage = content.includes("CheckoutPage");
     const usesCartPage = content.includes("CartPage");
 
@@ -198,10 +199,10 @@ export async function POST() {
         const block = testBlocks[i];
         const titleMatch = block.match(/^["'`]([^"'`]+)["'`]/);
         const testTitle = titleMatch ? titleMatch[1] : `test #${i}`;
-        const hasInlineCartSetup = block.includes("addProductToCart");
+        const hasInlineCartSetup = block.includes("addProductToCart") || block.includes("addItemToCart");
         const navigatesToCheckout = block.includes("checkoutPage.goto") || block.includes("proceedCheckout");
 
-        if (navigatesToCheckout && !hasInlineCartSetup && !hasBeforeEach) {
+        if (navigatesToCheckout && !hasInlineCartSetup && !hasBeforeEach && !hasHelperCartSetup) {
           testsWithoutSetup++;
           missingSetupTests.push(testTitle);
         }
@@ -210,10 +211,10 @@ export async function POST() {
       if (testsWithoutSetup > 0) {
         output.push(`  ${specFile}: DEPENDENCY ISSUES FOUND`);
         output.push(`    - ${testsWithoutSetup} test(s) navigate to checkout/cart without adding products first`);
-        output.push(`    - Missing beforeEach hook for cart setup`);
+        output.push(`    - Missing beforeEach hook or helper for cart setup`);
         output.push(`    - Affected tests:`);
         missingSetupTests.forEach((t) => {
-          output.push(`      * "${t}" - no addProductToCart before checkout`);
+          output.push(`      * "${t}" - no addProductToCart/addItemToCart before checkout`);
           errors.push(`${specFile}: "${t}" missing cart setup - will fail at runtime`);
         });
         issueCount += testsWithoutSetup;
