@@ -3,6 +3,7 @@ import { exec } from "child_process";
 import { promisify } from "util";
 import path from "path";
 import fs from "fs";
+import { RAGEngine } from "@/lib/rag-engine";
 
 const execAsync = promisify(exec);
 
@@ -224,10 +225,66 @@ export async function POST() {
     }
   }
 
+  output.push("\n--- Step 9: RAG-Based Semantic Analysis (TF-IDF) ---\n");
+  const rag = new RAGEngine();
+  rag.loadCodebase(projectRoot);
+  const stats = rag.getDocumentStats();
+  output.push(`  RAG Index Built:`);
+  output.push(`    - Documents indexed: ${stats.totalDocs}`);
+  output.push(`    - Source files: ${stats.sourceCount}`);
+  output.push(`    - Test files: ${stats.testCount}`);
+  output.push(`    - Page Objects: ${stats.pageObjectCount}`);
+  output.push(`    - Fixtures: ${stats.fixtureCount}`);
+  output.push(`    - Total tokens: ${stats.totalTokens}`);
+  output.push(`    - Vocabulary size: ${stats.vocabularySize}`);
+
+  output.push("\n  [9a] Feature Coverage Matrix (TF-IDF Cross-Reference):\n");
+  const featureMatrix = rag.getFeatureMatrix();
+  for (const entry of featureMatrix) {
+    output.push(`    ${entry.source}:`);
+    output.push(`      Features: [${entry.features.join(", ")}]`);
+    if (entry.testedBy.length > 0) {
+      output.push(`      Tested by: ${entry.testedBy.join(", ")}`);
+    } else {
+      output.push(`      Tested by: NONE - NO TEST COVERAGE`);
+      errors.push(`${entry.source}: No test coverage found via TF-IDF feature matching`);
+      issueCount++;
+    }
+  }
+
+  output.push("\n  [9b] Coverage Gap Detection (Cosine Similarity):\n");
+  const gaps = rag.analyzeCoverageGaps();
+  if (gaps.length === 0) {
+    output.push("    No coverage gaps detected");
+  } else {
+    for (const gap of gaps) {
+      const icon = gap.severity === "high" ? "HIGH" : gap.severity === "medium" ? "MEDIUM" : "LOW";
+      output.push(`    [${icon}] ${gap.sourceFile} (${gap.feature})`);
+      output.push(`      ${gap.description}`);
+      if (gap.severity === "high") {
+        errors.push(`Coverage gap [${icon}]: ${gap.sourceFile} - ${gap.description}`);
+        issueCount++;
+      }
+    }
+  }
+
+  output.push("\n  [9c] RAG Dependency Analysis:\n");
+  const depIssues = rag.analyzeTestDependencies();
+  if (depIssues.length === 0) {
+    output.push("    No dependency issues detected");
+  } else {
+    for (const issue of depIssues) {
+      output.push(`    - ${issue}`);
+    }
+  }
+
   output.push("\n\n=== VALIDATION SUMMARY ===\n");
   output.push(`Total files analyzed: ${totalFiles + 1}`);
   output.push(`Valid files: ${validFiles}`);
   output.push(`Issues found: ${issueCount}`);
+  output.push(`RAG documents indexed: ${stats.totalDocs}`);
+  output.push(`Coverage gaps detected: ${gaps.length}`);
+  output.push(`Dependency issues: ${depIssues.length}`);
   output.push(`Status: ${issueCount === 0 ? "ALL SCRIPTS VALID" : `${issueCount} ISSUE(S) NEED ATTENTION`}`);
 
   const totalTests = specFiles.reduce((acc, f) => {
@@ -246,5 +303,11 @@ export async function POST() {
       errors,
     },
     totalTests,
+    rag: {
+      documentsIndexed: stats.totalDocs,
+      vocabularySize: stats.vocabularySize,
+      coverageGaps: gaps.length,
+      dependencyIssues: depIssues.length,
+    },
   });
 }
