@@ -1,0 +1,44 @@
+<div class="header-row">
+  <h1 data-testid="employee-list-title">Employee List</h1>
+  <a routerLink="/employees/add" class="btn btn-success" data-testid="add-employee-btn">+ Add Employee</a>
+</div>
+
+@if (employees.length === 0) {
+<div class="card empty-state" data-testid="empty-state">
+  <p class="empty-text">No employees found</p>
+  <p class="empty-subtext">Click "Add Employee" to create a new employee record.</p>
+</div>
+} @else {
+<div class="card table-card">
+  <table data-testid="employee-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Department</th>
+        <th>Designation</th>
+        <th>Phone</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (employee of employees; track employee.id) {
+      <tr data-testid="employee-row">
+        <td>{{ employee.id }}</td>
+        <td data-testid="employee-name">{{ employee.name }}</td>
+        <td>{{ employee.email }}</td>
+        <td>{{ employee.department }}</td>
+        <td>{{ employee.designation }}</td>
+        <td>{{ employee.phone }}</td>
+        <td>
+          <a [routerLink]="['/employees/edit', employee.id]" class="btn btn-warning btn-sm" data-testid="edit-btn">Edit</a>
+          <button class="btn btn-danger btn-sm" data-testid="delete-btn" (click)="deleteEmployee(employee.id)">Delete</button>
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<p class="employee-count" data-testid="employee-count">Showing {{ employees.length }} employee(s)</p>
+}

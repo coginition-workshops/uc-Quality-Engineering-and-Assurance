@@ -1,0 +1,35 @@
+<div class="login-container">
+  <div class="card login-card">
+    <h2 class="login-title" data-testid="login-title">Employee Management</h2>
+    <p class="login-subtitle">Sign in to your account</p>
+
+    @if (errorMessage) {
+    <div class="alert-danger" data-testid="error-message">{{ errorMessage }}</div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" data-testid="login-form">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input id="username" formControlName="username" data-testid="username-input" placeholder="Enter username" autofocus />
+        @if (loginForm.get('username')?.touched && loginForm.get('username')?.errors?.['required']) {
+        <span class="text-danger">Username is required</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" type="password" formControlName="password" data-testid="password-input" placeholder="Enter password" />
+        @if (loginForm.get('password')?.touched && loginForm.get('password')?.errors?.['required']) {
+        <span class="text-danger">Password is required</span>
+        }
+        @if (loginForm.get('password')?.touched && loginForm.get('password')?.errors?.['minlength']) {
+        <span class="text-danger">Password must be at least 4 characters</span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary login-btn" data-testid="login-button">Login</button>
+    </form>
+
+    <p class="demo-text">Demo: admin / admin123</p>
+  </div>
+</div>

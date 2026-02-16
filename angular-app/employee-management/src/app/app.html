@@ -1,0 +1,19 @@
+@if (authService.isLoggedIn()) {
+<nav class="navbar" data-testid="navbar">
+  <div class="nav-left">
+    <span class="brand">Employee Management</span>
+    <a routerLink="/dashboard" data-testid="nav-dashboard">Dashboard</a>
+    <a routerLink="/employees" data-testid="nav-employees">Employees</a>
+  </div>
+  <div class="nav-right">
+    <span>Welcome, {{ authService.getUsername() }}</span>
+    <button class="btn btn-danger logout-btn" data-testid="logout-btn" (click)="logout()">Logout</button>
+  </div>
+</nav>
+}
+<div class="container">
+  <router-outlet></router-outlet>
+</div>
+<footer>
+  <p>&copy; 2024 Employee Management System - Angular Application</p>
+</footer>

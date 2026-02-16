@@ -1,0 +1,58 @@
+<h1 class="page-title" data-testid="form-title">{{ pageTitle }}</h1>
+
+<div class="card form-card">
+  <form [formGroup]="employeeForm" (ngSubmit)="onSubmit()" data-testid="employee-form">
+    <div class="form-group">
+      <label for="name">Full Name</label>
+      <input id="name" formControlName="name" data-testid="name-input" placeholder="Enter full name" />
+      @if (employeeForm.get('name')?.touched && employeeForm.get('name')?.errors?.['required']) {
+      <span class="text-danger" data-testid="name-error">Name is required</span>
+      }
+      @if (employeeForm.get('name')?.touched && employeeForm.get('name')?.errors?.['minlength']) {
+      <span class="text-danger" data-testid="name-error">Name must be at least 2 characters</span>
+      }
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input id="email" type="email" formControlName="email" data-testid="email-input" placeholder="Enter email address" />
+      @if (employeeForm.get('email')?.touched && employeeForm.get('email')?.errors?.['required']) {
+      <span class="text-danger" data-testid="email-error">Email is required</span>
+      }
+      @if (employeeForm.get('email')?.touched && employeeForm.get('email')?.errors?.['email']) {
+      <span class="text-danger" data-testid="email-error">Invalid email address</span>
+      }
+    </div>
+
+    <div class="form-group">
+      <label for="department">Department</label>
+      <input id="department" formControlName="department" data-testid="department-input" placeholder="Enter department" />
+      @if (employeeForm.get('department')?.touched && employeeForm.get('department')?.errors?.['required']) {
+      <span class="text-danger" data-testid="department-error">Department is required</span>
+      }
+    </div>
+
+    <div class="form-group">
+      <label for="designation">Designation</label>
+      <input id="designation" formControlName="designation" data-testid="designation-input" placeholder="Enter designation" />
+      @if (employeeForm.get('designation')?.touched && employeeForm.get('designation')?.errors?.['required']) {
+      <span class="text-danger" data-testid="designation-error">Designation is required</span>
+      }
+    </div>
+
+    <div class="form-group">
+      <label for="phone">Phone Number</label>
+      <input id="phone" formControlName="phone" data-testid="phone-input" placeholder="Enter phone number" />
+      @if (employeeForm.get('phone')?.touched && employeeForm.get('phone')?.errors?.['required']) {
+      <span class="text-danger" data-testid="phone-error">Phone is required</span>
+      }
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn" [class]="isEditMode ? 'btn-warning' : 'btn-success'" data-testid="submit-btn">
+        {{ isEditMode ? 'Update Employee' : 'Save Employee' }}
+      </button>
+      <button type="button" class="btn btn-primary" data-testid="cancel-btn" (click)="cancel()">Cancel</button>
+    </div>
+  </form>
+</div>

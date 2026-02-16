@@ -1,0 +1,23 @@
+<h1 class="page-title" data-testid="welcome-message">{{ welcomeMessage }}</h1>
+<p class="page-subtitle">Here's an overview of your employee management system</p>
+
+<div class="stats-grid">
+  <div class="card stat-card stat-blue" data-testid="total-employees-card">
+    <h3 class="stat-label">Total Employees</h3>
+    <p class="stat-value blue" data-testid="total-employees">{{ totalEmployees }}</p>
+  </div>
+  <div class="card stat-card stat-green" data-testid="total-departments-card">
+    <h3 class="stat-label">Total Departments</h3>
+    <p class="stat-value green" data-testid="total-departments">{{ totalDepartments }}</p>
+  </div>
+  <div class="card stat-card stat-orange">
+    <h3 class="stat-label">System Status</h3>
+    <p class="stat-value orange">Active</p>
+  </div>
+</div>
+
+<div class="card actions-card">
+  <h3 class="actions-title">Quick Actions</h3>
+  <a routerLink="/employees" class="btn btn-primary" data-testid="view-employees-btn">View Employees</a>
+  <a routerLink="/employees/add" class="btn btn-success" data-testid="add-employee-btn">Add New Employee</a>
+</div>

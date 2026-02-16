@@ -1,0 +1,32 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = "_Layout";
+}
+
+<div style="display: flex; justify-content: center; align-items: center; min-height: 80vh;">
+    <div class="card" style="width: 400px;">
+        <h2 style="text-align: center; margin-bottom: 24px; color: #1976d2;" data-testid="login-title">Employee Management</h2>
+        <p style="text-align: center; color: #757575; margin-bottom: 24px;">Sign in to your account</p>
+
+        <div asp-validation-summary="All" class="alert-danger" data-testid="error-message"></div>
+
+        <form asp-action="Login" method="post" data-testid="login-form">
+            <div class="form-group">
+                <label asp-for="Username" for="username">Username</label>
+                <input asp-for="Username" id="username" data-testid="username-input" placeholder="Enter username" autofocus />
+                <span asp-validation-for="Username" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Password" for="password">Password</label>
+                <input asp-for="Password" id="password" type="password" data-testid="password-input" placeholder="Enter password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 16px;" data-testid="login-button">Login</button>
+        </form>
+
+        <p style="text-align: center; margin-top: 16px; color: #757575; font-size: 13px;">Demo: admin / admin123</p>
+    </div>
+</div>

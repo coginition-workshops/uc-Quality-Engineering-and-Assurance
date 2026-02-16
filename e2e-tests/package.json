@@ -1,0 +1,31 @@
+{
+  "name": "e2e-tests",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test:angular": "APP_TYPE=angular npx cucumber-js --config cucumber.js features/",
+    "test:dotnet": "APP_TYPE=dotnet npx cucumber-js --config cucumber.js features/",
+    "test:angular:login": "APP_TYPE=angular npx cucumber-js --config cucumber.js features/login.feature",
+    "test:angular:dashboard": "APP_TYPE=angular npx cucumber-js --config cucumber.js features/dashboard.feature",
+    "test:angular:crud": "APP_TYPE=angular npx cucumber-js --config cucumber.js features/employee-crud.feature",
+    "test:dotnet:login": "APP_TYPE=dotnet npx cucumber-js --config cucumber.js features/login.feature",
+    "test:dotnet:dashboard": "APP_TYPE=dotnet npx cucumber-js --config cucumber.js features/dashboard.feature",
+    "test:dotnet:crud": "APP_TYPE=dotnet npx cucumber-js --config cucumber.js features/employee-crud.feature",
+    "test:all": "npm run test:angular && npm run test:dotnet",
+    "report": "node generate-report.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@cucumber/cucumber": "^12.6.0",
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^25.2.3",
+    "cucumber-html-reporter": "^7.2.0",
+    "multiple-cucumber-html-reporter": "^3.10.0",
+    "playwright": "^1.58.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}

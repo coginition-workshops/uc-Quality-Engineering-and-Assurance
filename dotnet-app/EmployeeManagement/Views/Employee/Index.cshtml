@@ -1,0 +1,55 @@
+@model List<Employee>
+@{
+    ViewData["Title"] = "Employees";
+}
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+    <h1 data-testid="employee-list-title">Employee List</h1>
+    <a href="/Employee/Create" class="btn btn-success" data-testid="add-employee-btn">+ Add Employee</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card" style="text-align: center; padding: 48px;" data-testid="empty-state">
+        <p style="color: #757575; font-size: 18px;">No employees found</p>
+        <p style="color: #9e9e9e; margin-top: 8px;">Click "Add Employee" to create a new employee record.</p>
+    </div>
+}
+else
+{
+    <div class="card" style="padding: 0; overflow: hidden;">
+        <table data-testid="employee-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Designation</th>
+                    <th>Phone</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var employee in Model)
+                {
+                    <tr data-testid="employee-row">
+                        <td>@employee.Id</td>
+                        <td data-testid="employee-name">@employee.Name</td>
+                        <td>@employee.Email</td>
+                        <td>@employee.Department</td>
+                        <td>@employee.Designation</td>
+                        <td>@employee.Phone</td>
+                        <td>
+                            <a href="/Employee/Edit/@employee.Id" class="btn btn-warning" style="padding: 4px 12px; font-size: 12px;" data-testid="edit-btn">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@employee.Id" method="post" style="display: inline;">
+                                <button type="submit" class="btn btn-danger" style="padding: 4px 12px; font-size: 12px;" data-testid="delete-btn" onclick="return confirm('Are you sure you want to delete this employee?')">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p style="margin-top: 16px; color: #757575;" data-testid="employee-count">Showing @Model.Count employee(s)</p>
+}

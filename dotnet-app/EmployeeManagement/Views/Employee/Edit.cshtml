@@ -1,0 +1,47 @@
+@model Employee
+@{
+    ViewData["Title"] = "Edit Employee";
+}
+
+<h1 style="margin-bottom: 24px;" data-testid="form-title">Edit Employee</h1>
+
+<div class="card" style="max-width: 600px;">
+    <form asp-action="Edit" method="post" data-testid="employee-form">
+        <input type="hidden" asp-for="Id" />
+
+        <div class="form-group">
+            <label asp-for="Name" for="name">Full Name</label>
+            <input asp-for="Name" id="name" data-testid="name-input" placeholder="Enter full name" />
+            <span asp-validation-for="Name" class="text-danger" data-testid="name-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Email" for="email">Email Address</label>
+            <input asp-for="Email" id="email" type="email" data-testid="email-input" placeholder="Enter email address" />
+            <span asp-validation-for="Email" class="text-danger" data-testid="email-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Department" for="department">Department</label>
+            <input asp-for="Department" id="department" data-testid="department-input" placeholder="Enter department" />
+            <span asp-validation-for="Department" class="text-danger" data-testid="department-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Designation" for="designation">Designation</label>
+            <input asp-for="Designation" id="designation" data-testid="designation-input" placeholder="Enter designation" />
+            <span asp-validation-for="Designation" class="text-danger" data-testid="designation-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Phone" for="phone">Phone Number</label>
+            <input asp-for="Phone" id="phone" data-testid="phone-input" placeholder="Enter phone number" />
+            <span asp-validation-for="Phone" class="text-danger" data-testid="phone-error"></span>
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-top: 24px;">
+            <button type="submit" class="btn btn-warning" data-testid="submit-btn">Update Employee</button>
+            <a href="/Employee" class="btn btn-primary" data-testid="cancel-btn">Cancel</a>
+        </div>
+    </form>
+</div>
