@@ -1,0 +1,13 @@
+node_modules/
+dist/
+bin/
+obj/
+*.dll
+*.pdb
+*.exe
+*.cache
+screenshots/
+e2e-tests/reports/
+e2e-tests/screenshots/
+e2e-tests/node_modules/
+.angular/
