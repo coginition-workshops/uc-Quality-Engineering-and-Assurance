@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Azure DevOps Test Management
+
+A Next.js 15 web application that integrates with Azure DevOps Test Plans via the REST API (v7.1). Manage test plans, suites, cases, runs, and results from a modern web UI.
+
+## Features
+
+- **Dashboard** — Overview with test plan/run counts, pass rates, and quick navigation
+- **Test Plans** — List, create, and view test plans with drill-down into suites and cases
+- **Test Suites** — Browse suites within a plan and view associated test cases
+- **Test Runs** — List all runs with progress bars, view run details and individual test results
+- **Settings** — Test your Azure DevOps connection and view required configuration
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+
+- An Azure DevOps organization with Test Plans enabled
+- A Personal Access Token (PAT) with the following permissions:
+  - **Test Management** — Read & Write
+  - **Work Items** — Read
+  - **Project and Team** — Read
+
+### Setup
+
+1. Install dependencies:
+
+```bash
+cd azure-devops-test-management
+npm install
+```
+
+2. Copy the environment file and fill in your values:
+
+```bash
+cp .env.example .env.local
+```
+
+Edit `.env.local`:
+
+```
+AZURE_DEVOPS_ORG_URL=https://dev.azure.com/your-organization
+AZURE_DEVOPS_PROJECT=your-project-name
+AZURE_DEVOPS_PAT=your-personal-access-token
+```
+
+3. Run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+  lib/
+    types.ts                  # TypeScript types for Azure DevOps entities
+    azure-devops-client.ts    # REST API client
+  components/
+    Sidebar.tsx               # Navigation sidebar
+    StatCard.tsx              # Dashboard stat cards
+    StatusBadge.tsx           # Status indicator badges
+    LoadingSpinner.tsx        # Loading state component
+    ErrorMessage.tsx          # Error display component
+  app/
+    page.tsx                  # Dashboard
+    settings/page.tsx         # Connection settings
+    test-plans/page.tsx       # Test plans list
+    test-plans/[planId]/      # Plan detail with suites & cases
+    test-runs/page.tsx        # Test runs list
+    test-runs/[runId]/        # Run detail with results
+    api/azure-devops/         # Server-side API routes
+```
 
-## Learn More
+## Tech Stack
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Next.js 15** with App Router
+- **TypeScript**
+- **Tailwind CSS v4**
+- **Azure DevOps REST API v7.1**

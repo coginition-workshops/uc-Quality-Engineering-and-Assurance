@@ -21,19 +21,24 @@ export default function TestRunDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/azure-devops/test-runs?runId=${runId}`);
-      if (!res.ok) {
-        const data = await res.json();
+      const [runRes, resultsRes] = await Promise.all([
+        fetch(`/api/azure-devops/test-runs/${runId}`),
+        fetch(`/api/azure-devops/test-runs/${runId}/results`),
+      ]);
+
+      if (!runRes.ok) {
+        const data = await runRes.json();
         throw new Error(data.error ?? "Failed to fetch test run");
       }
-      const data = await res.json();
-      if (data.value) {
-        const foundRun = data.value.find(
-          (r: TestRun) => r.id === Number(runId)
-        );
-        setRun(foundRun ?? null);
+      const runData: TestRun = await runRes.json();
+      setRun(runData);
+
+      if (resultsRes.ok) {
+        const resultsData = await resultsRes.json();
+        setResults(resultsData.value ?? []);
+      } else {
+        setResults([]);
       }
-      setResults([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
