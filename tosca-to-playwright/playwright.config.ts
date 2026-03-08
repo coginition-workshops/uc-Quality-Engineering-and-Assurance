@@ -22,12 +22,19 @@ export default defineConfig({
   },
 
   use: {
-    baseURL: process.env.SF_BASE_URL || 'https://login.salesforce.com',
+    baseURL: process.env.SF_BASE_URL || 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
+  },
+
+  /* Launch a local web server to serve the mock Salesforce app for testing */
+  webServer: {
+    command: 'npx http-server ./mock-app -p 3000 -c-1 --silent',
+    port: 3000,
+    reuseExistingServer: !process.env.CI,
   },
 
   projects: [

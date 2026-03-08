@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Onboarding</title>
+  <style>
+    body { font-family: 'Salesforce Sans', Arial, sans-serif; margin: 0; background: #f4f6f9; }
+    .header { background: #0070d2; color: white; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .header h2 { margin: 0; }
+    .slds-icon-waffle { width: 24px; height: 24px; cursor: pointer; display: inline-block; background: white; border-radius: 4px; position: relative; padding: 4px; }
+    .slds-icon-waffle::before { content: '⊞'; font-size: 20px; color: #0070d2; }
+    .form-container { max-width: 600px; margin: 30px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .form-container h1 { color: #0070d2; margin-bottom: 24px; font-size: 22px; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #444; font-size: 14px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+    .form-group textarea { height: 60px; resize: vertical; }
+    .form-group input[type="file"] { padding: 8px; }
+    .btn-submit { width: 100%; padding: 12px; background: #0070d2; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+    .btn-submit:hover { background: #005fb2; }
+    .profile-section { position: relative; }
+    .profileTrigger { cursor: pointer; background: none; border: none; color: white; font-size: 14px; }
+    .profile-menu { display: none; position: absolute; right: 0; top: 40px; background: white; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); min-width: 150px; z-index: 50; }
+    .profile-menu [role="menuitem"] { display: block; padding: 10px 16px; color: #333; cursor: pointer; text-decoration: none; border: none; background: none; width: 100%; text-align: left; font-size: 14px; }
+    .profile-menu [role="menuitem"]:hover { background: #f4f6f9; }
+    /* Toast notification */
+    .slds-notify__content { display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #04844b; color: white; padding: 16px 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 200; min-width: 300px; text-align: center; }
+    .slds-notify__content[data-key="success"] { display: block; }
+    .customer-id { margin-top: 20px; text-align: center; font-size: 18px; font-weight: bold; color: #0070d2; display: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="slds-icon-waffle" title="App Launcher"></div>
+      <h2>Customer Onboarding</h2>
+    </div>
+    <div class="profile-section">
+      <button class="profileTrigger" data-aura-class="uiImage" id="profileBtn">👤 Admin</button>
+      <div class="profile-menu" id="profileMenu">
+        <button role="menuitem">Settings</button>
+        <button role="menuitem" id="logoutBtn">Log Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="slds-notify__content" id="successToast">
+    Customer onboarding completed successfully
+  </div>
+
+  <div class="customer-id" id="customerId"></div>
+
+  <div class="form-container">
+    <h1>New Customer Onboarding</h1>
+    <form id="onboardingForm">
+      <div class="form-group">
+        <label for="firstName">First Name</label>
+        <input type="text" id="firstName" name="firstName" required>
+      </div>
+      <div class="form-group">
+        <label for="lastName">Last Name</label>
+        <input type="text" id="lastName" name="lastName" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" required>
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone</label>
+        <input type="tel" id="phone" name="phone" required>
+      </div>
+      <div class="form-group">
+        <label for="address">Address</label>
+        <textarea id="address" name="address" required></textarea>
+      </div>
+      <div class="form-group">
+        <label for="dob">Date of Birth</label>
+        <input type="date" id="dob" name="dob" required>
+      </div>
+      <div class="form-group">
+        <label for="kycUpload">KYC Document Upload</label>
+        <input type="file" id="kycUpload" name="kycUpload" accept="image/*,.pdf">
+      </div>
+      <div class="form-group">
+        <label for="accountType">Account Type</label>
+        <select id="accountType" name="accountType" required>
+          <option value="">-- Select Account Type --</option>
+          <option value="savings">Savings Account</option>
+          <option value="checking">Checking Account</option>
+          <option value="business">Business Account</option>
+        </select>
+      </div>
+      <button type="submit" class="btn-submit" id="submitBtn">Submit</button>
+    </form>
+  </div>
+
+  <script>
+    // Form submission
+    document.getElementById('onboardingForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      // Generate a random Customer ID
+      const custId = 'CUST-' + Date.now().toString().slice(-8);
+
+      // Show success toast
+      const toast = document.getElementById('successToast');
+      toast.setAttribute('data-key', 'success');
+      toast.style.display = 'block';
+
+      // Show Customer ID
+      const cidEl = document.getElementById('customerId');
+      cidEl.textContent = custId;
+      cidEl.setAttribute('data-field', 'CustomerID');
+      cidEl.style.display = 'block';
+
+      // Hide form
+      document.getElementById('onboardingForm').style.display = 'none';
+      document.querySelector('.form-container h1').textContent = 'Onboarding Complete';
+    });
+
+    // Profile menu
+    document.getElementById('profileBtn').addEventListener('click', function() {
+      const menu = document.getElementById('profileMenu');
+      menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', function() {
+      window.location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Salesforce Home</title>
+  <style>
+    body { font-family: 'Salesforce Sans', Arial, sans-serif; margin: 0; background: #f4f6f9; }
+    .header { background: #0070d2; color: white; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .header h2 { margin: 0; }
+    .slds-icon-waffle { width: 24px; height: 24px; cursor: pointer; display: inline-block; background: white; border-radius: 4px; position: relative; padding: 4px; }
+    .slds-icon-waffle::before { content: '⊞'; font-size: 20px; color: #0070d2; }
+    .app-launcher-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 100; }
+    .app-launcher-content { background: white; width: 500px; margin: 100px auto; border-radius: 8px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+    .app-launcher-content h3 { margin-top: 0; color: #333; }
+    .app-launcher-content input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+    .search-results { margin-top: 16px; }
+    .search-results [role="option"] { padding: 12px; cursor: pointer; border-radius: 4px; color: #0070d2; }
+    .search-results [role="option"]:hover { background: #f4f6f9; }
+    .content { padding: 24px; text-align: center; color: #666; }
+    .profile-section { position: relative; }
+    .profileTrigger { cursor: pointer; background: none; border: none; color: white; font-size: 14px; }
+    .profile-menu { display: none; position: absolute; right: 0; top: 40px; background: white; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); min-width: 150px; z-index: 50; }
+    .profile-menu [role="menuitem"] { display: block; padding: 10px 16px; color: #333; cursor: pointer; text-decoration: none; border: none; background: none; width: 100%; text-align: left; font-size: 14px; }
+    .profile-menu [role="menuitem"]:hover { background: #f4f6f9; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="slds-icon-waffle" id="appLauncher" title="App Launcher"></div>
+      <h2>Salesforce Home</h2>
+    </div>
+    <div class="profile-section">
+      <button class="profileTrigger" data-aura-class="uiImage" id="profileBtn">👤 Admin</button>
+      <div class="profile-menu" id="profileMenu">
+        <button role="menuitem">Settings</button>
+        <button role="menuitem" id="logoutBtn">Log Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-launcher-modal" id="appLauncherModal">
+    <div class="app-launcher-content">
+      <h3>App Launcher</h3>
+      <input type="text" id="appSearchBox" placeholder="Search apps and items...">
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <h1>Welcome to Salesforce</h1>
+    <p>Use the App Launcher to navigate to applications.</p>
+  </div>
+
+  <script>
+    // App Launcher
+    document.getElementById('appLauncher').addEventListener('click', function() {
+      document.getElementById('appLauncherModal').style.display = 'block';
+      setTimeout(function() {
+        document.getElementById('appSearchBox').focus();
+      }, 100);
+    });
+
+    document.getElementById('appSearchBox').addEventListener('input', function(e) {
+      const val = e.target.value.toLowerCase();
+      const results = document.getElementById('searchResults');
+      results.innerHTML = '';
+      if (val.includes('customer') || val.includes('onboarding')) {
+        const opt = document.createElement('div');
+        opt.setAttribute('role', 'option');
+        opt.textContent = 'Customer Onboarding';
+        opt.addEventListener('click', function() {
+          window.location.href = 'onboarding.html';
+        });
+        results.appendChild(opt);
+      }
+    });
+
+    // Close modal on click outside
+    document.getElementById('appLauncherModal').addEventListener('click', function(e) {
+      if (e.target === this) this.style.display = 'none';
+    });
+
+    // Profile menu
+    document.getElementById('profileBtn').addEventListener('click', function() {
+      const menu = document.getElementById('profileMenu');
+      menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', function() {
+      window.location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>
