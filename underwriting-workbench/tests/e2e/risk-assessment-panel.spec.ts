@@ -48,15 +48,11 @@ test.describe('Risk Assessment Panel', () => {
   });
 
   test('TC-RISK-006: clicking another assessment updates detail panel', async ({ page }) => {
-    const cards = page.locator('.w-72 button.w-full');
-    const count = await cards.count();
-    if (count >= 2) {
-      const firstId = await page.locator('.flex-1 h3').textContent();
-      await cards.nth(1).click();
-      await page.waitForTimeout(300);
-      const secondId = await page.locator('.flex-1 h3').textContent();
-      expect(firstId).not.toBe(secondId);
-    }
+    const heading = page.locator('h3.font-semibold:has-text("Assessment:")');
+    await expect(heading).toContainText('RA-001');
+    // Click the POL-002 card by its text content
+    await page.locator('button:has-text("POL-002")').click();
+    await expect(heading).toContainText('RA-002');
   });
 
   test('TC-RISK-007: detail panel shows AI Recommendation', async ({ page }) => {

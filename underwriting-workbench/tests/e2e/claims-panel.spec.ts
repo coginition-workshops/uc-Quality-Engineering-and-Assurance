@@ -29,7 +29,7 @@ test.describe('Claims Panel', () => {
     await expect(page.locator('text=Total Claims')).toBeVisible();
     await expect(page.locator('text=Total Amount')).toBeVisible();
     await expect(page.locator('text=Total Reserve')).toBeVisible();
-    await expect(page.locator('text=In Litigation')).toBeVisible();
+    await expect(page.locator('text=In Litigation').first()).toBeVisible();
   });
 
   test('TC-CLM-003: KPI values are non-negative', async ({ page }) => {
