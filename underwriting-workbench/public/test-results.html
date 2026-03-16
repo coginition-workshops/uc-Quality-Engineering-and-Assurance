@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playwright Test Execution Results - Underwriting Workbench</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+.header{background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%);border-bottom:1px solid #334155;padding:24px 32px}
+.header h1{font-size:28px;font-weight:700;color:#f8fafc}
+.header p{color:#94a3b8;margin-top:4px;font-size:14px}
+.badge{display:inline-block;padding:4px 12px;border-radius:9999px;font-size:12px;font-weight:600;margin-left:12px}
+.badge-pass{background:#065f46;color:#6ee7b7}
+.badge-fail{background:#7f1d1d;color:#fca5a5}
+.container{max-width:1400px;margin:0 auto;padding:24px 32px}
+.stats-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-bottom:32px}
+.stat-card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;text-align:center;transition:transform .2s}
+.stat-card:hover{transform:translateY(-2px);border-color:#475569}
+.stat-card .value{font-size:36px;font-weight:800;margin-bottom:4px}
+.stat-card .label{font-size:12px;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px}
+.stat-card .sub{font-size:11px;color:#64748b;margin-top:4px}
+.green{color:#34d399}.red{color:#f87171}.blue{color:#60a5fa}.amber{color:#fbbf24}.purple{color:#a78bfa}.cyan{color:#22d3ee}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:32px}
+.chart-card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:24px}
+.chart-card h3{font-size:16px;margin-bottom:16px;color:#f1f5f9}
+.chart-container{position:relative;height:280px}
+.suite-table{width:100%;border-collapse:collapse;background:#1e293b;border-radius:12px;overflow:hidden;border:1px solid #334155;margin-bottom:32px}
+.suite-table th{background:#0f172a;padding:14px 16px;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#94a3b8;border-bottom:1px solid #334155}
+.suite-table td{padding:12px 16px;border-bottom:1px solid #1e293b;font-size:14px}
+.suite-table tr:hover td{background:#1a2332}
+.suite-table tr:last-child td{border-bottom:none}
+.progress-bar{height:8px;background:#334155;border-radius:4px;overflow:hidden;width:100%}
+.progress-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.progress-fill.pass{background:linear-gradient(90deg,#059669,#34d399)}
+.progress-fill.fail{background:linear-gradient(90deg,#dc2626,#f87171)}
+.status-badge{display:inline-block;padding:2px 10px;border-radius:9999px;font-size:11px;font-weight:600}
+.status-passed{background:#065f46;color:#6ee7b7}
+.status-failed{background:#7f1d1d;color:#fca5a5}
+.section-title{font-size:20px;font-weight:700;margin-bottom:16px;color:#f1f5f9;display:flex;align-items:center;gap:8px}
+.section-title svg{width:20px;height:20px}
+.test-list{background:#1e293b;border:1px solid #334155;border-radius:12px;overflow:hidden;margin-bottom:32px;max-height:800px;overflow-y:auto}
+.test-item{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid rgba(51,65,85,.5);font-size:13px;transition:background .15s}
+.test-item:hover{background:#1a2332}
+.test-item:last-child{border-bottom:none}
+.test-item .icon{width:20px;height:20px;margin-right:10px;flex-shrink:0}
+.test-item .icon.pass{color:#34d399}
+.test-item .icon.fail{color:#f87171}
+.test-item .name{flex:1;color:#cbd5e1}
+.test-item .name .id{color:#60a5fa;font-weight:600;margin-right:6px}
+.test-item .duration{color:#64748b;font-size:12px;min-width:70px;text-align:right}
+.filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.filter-btn{padding:6px 16px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#94a3b8;cursor:pointer;font-size:13px;transition:all .2s}
+.filter-btn:hover,.filter-btn.active{background:#334155;color:#f1f5f9;border-color:#475569}
+.filter-btn.active{background:#1d4ed8;border-color:#3b82f6;color:white}
+.search-box{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px 14px;color:#e2e8f0;font-size:13px;width:300px;outline:none}
+.search-box:focus{border-color:#3b82f6}
+.timestamp{font-size:12px;color:#64748b}
+.footer{text-align:center;padding:24px;color:#475569;font-size:12px;border-top:1px solid #1e293b;margin-top:32px}
+@media(max-width:1024px){.stats-grid{grid-template-columns:repeat(3,1fr)}.charts-row{grid-template-columns:1fr}}
+@media(max-width:640px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <h1>Playwright Test Execution Results <span class="badge badge-pass">ALL PASSED</span></h1>
+      <p>Underwriting Workbench &mdash; Regression Test Automation Suite</p>
+    </div>
+    <div style="text-align:right;">
+      <div class="timestamp">Executed: Mar 16, 2026, 5:26:14 PM</div>
+      <div class="timestamp">Duration: 43.6s</div>
+    </div>
+  </div>
+</div>
+<div class="container">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="value blue">145</div><div class="label">Total Tests</div><div class="sub">100 UI + 45 API</div></div>
+    <div class="stat-card"><div class="value green">145</div><div class="label">Passed</div><div class="sub">100.0% pass rate</div></div>
+    <div class="stat-card"><div class="value red">0</div><div class="label">Failed</div><div class="sub">Zero failures</div></div>
+    <div class="stat-card"><div class="value amber">0</div><div class="label">Skipped</div><div class="sub">None skipped</div></div>
+    <div class="stat-card"><div class="value purple">0</div><div class="label">Flaky</div><div class="sub">Stable suite</div></div>
+    <div class="stat-card"><div class="value cyan">43.6s</div><div class="label">Duration</div><div class="sub">Avg 0.30s/test</div></div>
+  </div>
+  <div class="charts-row">
+    <div class="chart-card"><h3>Test Results Distribution</h3><div class="chart-container"><canvas id="resultsChart"></canvas></div></div>
+    <div class="chart-card"><h3>Tests by Module</h3><div class="chart-container"><canvas id="modulesChart"></canvas></div></div>
+  </div>
+  <div class="charts-row">
+    <div class="chart-card"><h3>Test Duration by Suite (ms)</h3><div class="chart-container"><canvas id="durationChart"></canvas></div></div>
+    <div class="chart-card"><h3>UI vs API Test Coverage</h3><div class="chart-container"><canvas id="coverageChart"></canvas></div></div>
+  </div>
+  <div class="section-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+    Suite Execution Summary
+  </div>
+  <table class="suite-table">
+    <thead><tr><th>Suite / Spec File</th><th>Total</th><th>Passed</th><th>Failed</th><th>Duration</th><th>Pass Rate</th><th>Status</th></tr></thead>
+    <tbody><tr>
+    <td><strong>API Regression Tests - All 14 API Routes</strong><br><span style="color:#64748b;font-size:12px;">api-regression.spec.ts</span></td>
+    <td>45</td>
+    <td class="green">45</td>
+    <td class="">0</td>
+    <td>32.88s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr>
+<tr>
+    <td><strong>Claims Management View - UI Regression</strong><br><span style="color:#64748b;font-size:12px;">ui-claims.spec.ts</span></td>
+    <td>12</td>
+    <td class="green">12</td>
+    <td class="">0</td>
+    <td>14.94s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr>
+<tr>
+    <td><strong>Customer 360 View - UI Regression</strong><br><span style="color:#64748b;font-size:12px;">ui-customer360.spec.ts</span></td>
+    <td>17</td>
+    <td class="green">17</td>
+    <td class="">0</td>
+    <td>21.26s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr>
+<tr>
+    <td><strong>Dashboard View - UI Regression</strong><br><span style="color:#64748b;font-size:12px;">ui-dashboard.spec.ts</span></td>
+    <td>7</td>
+    <td class="green">7</td>
+    <td class="">0</td>
+    <td>7.47s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr>
+<tr>
+    <td><strong>Event Stream & Analytics Views - UI Regression</strong><br><span style="color:#64748b;font-size:12px;">ui-event-stream.spec.ts</span></td>
+    <td>6</td>
+    <td class="green">6</td>
+    <td class="">0</td>
+    <td>7.19s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr>
+<tr>
+    <td><strong>Fraud Detection View - UI Regression</strong><br><span style="color:#64748b;font-size:12px;">ui-fraud-detection.spec.ts</span></td>
+    <td>12</td>
+    <td class="green">12</td>
+    <td class="">0</td>
+    <td>19.01s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr>
+<tr>
+    <td><strong>Policy Queue View - UI Regression</strong><br><span style="color:#64748b;font-size:12px;">ui-policy-queue.spec.ts</span></td>
+    <td>13</td>
+    <td class="green">13</td>
+    <td class="">0</td>
+    <td>15.07s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr>
+<tr>
+    <td><strong>Reinsurance Management View - UI Regression</strong><br><span style="color:#64748b;font-size:12px;">ui-reinsurance.spec.ts</span></td>
+    <td>11</td>
+    <td class="green">11</td>
+    <td class="">0</td>
+    <td>13.58s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr>
+<tr>
+    <td><strong>Sidebar Navigation - UI Regression</strong><br><span style="color:#64748b;font-size:12px;">ui-sidebar-navigation.spec.ts</span></td>
+    <td>16</td>
+    <td class="green">16</td>
+    <td class="">0</td>
+    <td>18.52s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr>
+<tr>
+    <td><strong>Submissions View - UI Regression</strong><br><span style="color:#64748b;font-size:12px;">ui-submissions.spec.ts</span></td>
+    <td>6</td>
+    <td class="green">6</td>
+    <td class="">0</td>
+    <td>7.08s</td>
+    <td><div class="progress-bar"><div class="progress-fill pass" style="width:100%"></div></div><span style="font-size:11px;color:#94a3b8;">100%</span></td>
+    <td><span class="status-badge status-passed">PASS</span></td>
+  </tr></tbody>
+  </table>
+  <div class="section-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Detailed Test Results (145 scenarios)
+  </div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterTests('all')">All (145)</button>
+    <button class="filter-btn" onclick="filterTests('ui')">UI Tests (100)</button>
+    <button class="filter-btn" onclick="filterTests('api')">API Tests (45)</button>
+    <button class="filter-btn" onclick="filterTests('passed')">Passed (145)</button>
+    <button class="filter-btn" onclick="filterTests('failed')">Failed (0)</button>
+    <input type="text" class="search-box" placeholder="Search test scenarios..." oninput="searchTests(this.value)"/>
+  </div>
+  <div class="test-list" id="testList"><div class="test-item" data-type="api" data-status="passed" data-name="tc-api-001: get /api/risk-scoring without submissionid returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-001</span>GET /api/risk-scoring without submissionId returns 400</div>
+    <div class="duration">136ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-002: post /api/risk-scoring with valid submission id">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-002</span>POST /api/risk-scoring with valid submission ID</div>
+    <div class="duration">1055ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-003: post /api/risk-scoring without submissionid returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-003</span>POST /api/risk-scoring without submissionId returns 400</div>
+    <div class="duration">115ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-004: post /api/credit-check with valid data">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-004</span>POST /api/credit-check with valid data</div>
+    <div class="duration">1615ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-005: post /api/credit-check without submissionid returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-005</span>POST /api/credit-check without submissionId returns 400</div>
+    <div class="duration">44ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-006: post /api/compliance with valid submission id">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-006</span>POST /api/compliance with valid submission ID</div>
+    <div class="duration">1199ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-007: post /api/compliance without submissionid returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-007</span>POST /api/compliance without submissionId returns 400</div>
+    <div class="duration">16ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-008: post /api/document-processing with valid data">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-008</span>POST /api/document-processing with valid data</div>
+    <div class="duration">1810ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-009: post /api/document-processing without required fields returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-009</span>POST /api/document-processing without required fields returns 400</div>
+    <div class="duration">23ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-010: post /api/fraud-detection with valid data">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-010</span>POST /api/fraud-detection with valid data</div>
+    <div class="duration">2296ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-011: post /api/fraud-detection without submissionid returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-011</span>POST /api/fraud-detection without submissionId returns 400</div>
+    <div class="duration">12ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-012: post /api/pricing-engine with valid data">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-012</span>POST /api/pricing-engine with valid data</div>
+    <div class="duration">718ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-013: post /api/pricing-engine without required fields returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-013</span>POST /api/pricing-engine without required fields returns 400</div>
+    <div class="duration">19ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-014: post /api/reinsurance with valid data">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-014</span>POST /api/reinsurance with valid data</div>
+    <div class="duration">987ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-015: post /api/reinsurance without required fields returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-015</span>POST /api/reinsurance without required fields returns 400</div>
+    <div class="duration">14ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-016: post /api/claims-history with valid data">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-016</span>POST /api/claims-history with valid data</div>
+    <div class="duration">1278ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-017: post /api/claims-history without submissionid returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-017</span>POST /api/claims-history without submissionId returns 400</div>
+    <div class="duration">16ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-018: post /api/geocoding with valid submission">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-018</span>POST /api/geocoding with valid submission</div>
+    <div class="duration">454ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-019: post /api/geocoding without submissionid returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-019</span>POST /api/geocoding without submissionId returns 400</div>
+    <div class="duration">10ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-020: get /api/notifications returns notifications list">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-020</span>GET /api/notifications returns notifications list</div>
+    <div class="duration">538ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-021: get /api/events/stream returns sse response">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-021</span>GET /api/events/stream returns SSE response</div>
+    <div class="duration">5179ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-022: get /api/claims-management returns claims and summary">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-022</span>GET /api/claims-management returns claims and summary</div>
+    <div class="duration">771ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-023: post /api/claims-management get_claim action">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-023</span>POST /api/claims-management get_claim action</div>
+    <div class="duration">675ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-024: post /api/claims-management update_status action">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-024</span>POST /api/claims-management update_status action</div>
+    <div class="duration">666ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-025: post /api/claims-management assign_adjuster action">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-025</span>POST /api/claims-management assign_adjuster action</div>
+    <div class="duration">1182ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-026: post /api/claims-management without action returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-026</span>POST /api/claims-management without action returns 400</div>
+    <div class="duration">10ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-027: post /api/claims-management unknown action returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-027</span>POST /api/claims-management unknown action returns 400</div>
+    <div class="duration">816ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-028: get /api/policy-queue returns queue and summary">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-028</span>GET /api/policy-queue returns queue and summary</div>
+    <div class="duration">547ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-029: post /api/policy-queue escalate action">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-029</span>POST /api/policy-queue escalate action</div>
+    <div class="duration">1178ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-030: post /api/policy-queue bind action">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-030</span>POST /api/policy-queue bind action</div>
+    <div class="duration">610ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-031: post /api/policy-queue reassign action">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-031</span>POST /api/policy-queue reassign action</div>
+    <div class="duration">831ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-032: post /api/policy-queue start_review action">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-032</span>POST /api/policy-queue start_review action</div>
+    <div class="duration">782ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-033: post /api/policy-queue without action returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-033</span>POST /api/policy-queue without action returns 400</div>
+    <div class="duration">13ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-034: post /api/policy-queue unknown action returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-034</span>POST /api/policy-queue unknown action returns 400</div>
+    <div class="duration">1077ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-035: get /api/customer-360 returns customers list">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-035</span>GET /api/customer-360 returns customers list</div>
+    <div class="duration">522ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-036: post /api/customer-360 get_customer action">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-036</span>POST /api/customer-360 get_customer action</div>
+    <div class="duration">1187ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-037: post /api/customer-360 get_risk_profile action">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-037</span>POST /api/customer-360 get_risk_profile action</div>
+    <div class="duration">747ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-038: post /api/customer-360 without action returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-038</span>POST /api/customer-360 without action returns 400</div>
+    <div class="duration">12ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-039: post /api/customer-360 unknown action returns 400">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-039</span>POST /api/customer-360 unknown action returns 400</div>
+    <div class="duration">599ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-040: post /api/risk-scoring with empty string submissionid">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-040</span>POST /api/risk-scoring with empty string submissionId</div>
+    <div class="duration">10ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-041: post /api/claims-management get_claim with non-existent id">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-041</span>POST /api/claims-management get_claim with non-existent ID</div>
+    <div class="duration">749ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-042: post /api/customer-360 get_customer with non-existent id">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-042</span>POST /api/customer-360 get_customer with non-existent ID</div>
+    <div class="duration">1112ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-043: get /api/claims-management response structure validation">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-043</span>GET /api/claims-management response structure validation</div>
+    <div class="duration">373ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-044: get /api/policy-queue response structure validation">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-044</span>GET /api/policy-queue response structure validation</div>
+    <div class="duration">517ms</div>
+  </div>
+<div class="test-item" data-type="api" data-status="passed" data-name="tc-api-045: get /api/customer-360 response structure validation">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-API-045</span>GET /api/customer-360 response structure validation</div>
+    <div class="duration">356ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-024: claims view displays correct heading and description">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-024</span>Claims view displays correct heading and description</div>
+    <div class="duration">1230ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-025: claims summary cards show correct metrics">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-025</span>Claims summary cards show correct metrics</div>
+    <div class="duration">1313ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-026: claims list shows 6 claim records">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-026</span>Claims list shows 6 claim records</div>
+    <div class="duration">1174ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-027: claims search input is functional">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-027</span>Claims search input is functional</div>
+    <div class="duration">1378ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-028: claims status filter dropdown works">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-028</span>Claims status filter dropdown works</div>
+    <div class="duration">1218ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-029: expand claim shows detailed information">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-029</span>Expand claim shows detailed information</div>
+    <div class="duration">1218ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-030: expanded claim shows investigation timeline">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-030</span>Expanded claim shows investigation timeline</div>
+    <div class="duration">1211ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-031: expanded claim shows documents with status">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-031</span>Expanded claim shows documents with status</div>
+    <div class="duration">1288ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-032: expanded claim shows action buttons">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-032</span>Expanded claim shows action buttons</div>
+    <div class="duration">1250ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-033: claim displays reserve and paid amounts">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-033</span>Claim displays reserve and paid amounts</div>
+    <div class="duration">1217ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-034: claim shows priority badges (critical, high, medium, low)">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-034</span>Claim shows priority badges (critical, high, medium, low)</div>
+    <div class="duration">1159ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-035: collapse expanded claim on second click">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-035</span>Collapse expanded claim on second click</div>
+    <div class="duration">1284ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-072: customer 360 displays heading and description">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-072</span>Customer 360 displays heading and description</div>
+    <div class="duration">1106ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-073: customer search input is visible">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-073</span>Customer search input is visible</div>
+    <div class="duration">1105ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-074: customer list shows 5 customer cards">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-074</span>Customer list shows 5 customer cards</div>
+    <div class="duration">1290ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-075: customer cards show risk score, policies, claims, ltv">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-075</span>Customer cards show risk score, policies, claims, LTV</div>
+    <div class="duration">1260ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-076: customer cards show segment badges">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-076</span>Customer cards show segment badges</div>
+    <div class="duration">1152ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-077: search filters customers by name">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-077</span>Search filters customers by name</div>
+    <div class="duration">1274ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-078: click customer opens detailed view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-078</span>Click customer opens detailed view</div>
+    <div class="duration">1226ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-079: customer detail shows contact information">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-079</span>Customer detail shows contact information</div>
+    <div class="duration">1185ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-080: customer detail shows metric cards">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-080</span>Customer detail shows metric cards</div>
+    <div class="duration">1194ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-081: customer detail has tabbed interface">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-081</span>Customer detail has tabbed interface</div>
+    <div class="duration">1249ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-082: overview tab shows risk profile radar chart">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-082</span>Overview tab shows risk profile radar chart</div>
+    <div class="duration">1223ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-083: overview tab shows recent interactions">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-083</span>Overview tab shows recent interactions</div>
+    <div class="duration">1374ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-084: policies tab shows customer policies">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-084</span>Policies tab shows customer policies</div>
+    <div class="duration">1405ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-085: claims tab shows customer claims">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-085</span>Claims tab shows customer claims</div>
+    <div class="duration">1209ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-086: interactions tab shows timeline">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-086</span>Interactions tab shows timeline</div>
+    <div class="duration">1247ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-087: risk tab shows risk assessment details">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-087</span>Risk tab shows risk assessment details</div>
+    <div class="duration">1382ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-088: back to list button returns to customer list">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-088</span>Back to List button returns to customer list</div>
+    <div class="duration">1382ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-001: dashboard loads with correct heading">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-001</span>Dashboard loads with correct heading</div>
+    <div class="duration">1028ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-002: dashboard displays all 8 metric cards">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-002</span>Dashboard displays all 8 metric cards</div>
+    <div class="duration">1012ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-003: dashboard shows charts section">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-003</span>Dashboard shows charts section</div>
+    <div class="duration">1021ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-004: dashboard shows recent stream events">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-004</span>Dashboard shows Recent Stream Events</div>
+    <div class="duration">1031ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-005: stream status indicator is visible in header">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-005</span>Stream status indicator is visible in header</div>
+    <div class="duration">1186ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-006: user profile is shown in header">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-006</span>User profile is shown in header</div>
+    <div class="duration">1000ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-007: search bar is present and functional">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-007</span>Search bar is present and functional</div>
+    <div class="duration">1190ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-095: event stream view loads correctly">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-095</span>Event Stream view loads correctly</div>
+    <div class="duration">1217ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-096: event stream has connect/disconnect toggle">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-096</span>Event stream has connect/disconnect toggle</div>
+    <div class="duration">1123ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-097: event stream has clear events button">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-097</span>Event stream has clear events button</div>
+    <div class="duration">1025ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-098: analytics view loads correctly">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-098</span>Analytics view loads correctly</div>
+    <div class="duration">1607ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-099: team view loads correctly">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-099</span>Team view loads correctly</div>
+    <div class="duration">1112ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-100: settings view loads correctly">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-100</span>Settings view loads correctly</div>
+    <div class="duration">1102ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-049: fraud detection displays heading and description">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-049</span>Fraud Detection displays heading and description</div>
+    <div class="duration">1301ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-050: summary cards show fraud metrics">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-050</span>Summary cards show fraud metrics</div>
+    <div class="duration">1441ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-051: fraud indicator distribution chart is visible">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-051</span>Fraud indicator distribution chart is visible</div>
+    <div class="duration">1345ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-052: fraud cases list shows 5 cases">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-052</span>Fraud cases list shows 5 cases</div>
+    <div class="duration">1383ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-053: search fraud cases works">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-053</span>Search fraud cases works</div>
+    <div class="duration">1269ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-054: filter by risk level works">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-054</span>Filter by risk level works</div>
+    <div class="duration">2021ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-055: expand fraud case shows investigation details">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-055</span>Expand fraud case shows investigation details</div>
+    <div class="duration">2148ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-056: expanded case shows fraud indicators with severity">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-056</span>Expanded case shows fraud indicators with severity</div>
+    <div class="duration">2135ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-057: expanded confirmed fraud case shows view submission button">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-057</span>Expanded confirmed fraud case shows view submission button</div>
+    <div class="duration">2216ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-058: risk score badges have correct color coding">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-058</span>Risk score badges have correct color coding</div>
+    <div class="duration">1170ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-059: exposure amounts displayed correctly">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-059</span>Exposure amounts displayed correctly</div>
+    <div class="duration">1168ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-060: collapse expanded fraud case">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-060</span>Collapse expanded fraud case</div>
+    <div class="duration">1417ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-036: policy queue displays correct heading">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-036</span>Policy Queue displays correct heading</div>
+    <div class="duration">1000ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-037: summary cards show queue metrics">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-037</span>Summary cards show queue metrics</div>
+    <div class="duration">1188ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-038: queue displays 6 policy items">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-038</span>Queue displays 6 policy items</div>
+    <div class="duration">1174ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-039: sort buttons are visible and clickable">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-039</span>Sort buttons are visible and clickable</div>
+    <div class="duration">1167ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-040: sort by completion changes order">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-040</span>Sort by Completion changes order</div>
+    <div class="duration">1324ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-041: filter by status works">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-041</span>Filter by status works</div>
+    <div class="duration">1060ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-042: expand queue item shows details">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-042</span>Expand queue item shows details</div>
+    <div class="duration">1190ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-043: expanded item shows required actions checklist">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-043</span>Expanded item shows required actions checklist</div>
+    <div class="duration">1214ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-044: expanded escalated item shows reassign button">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-044</span>Expanded escalated item shows Reassign button</div>
+    <div class="duration">1144ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-045: ready-to-bind item shows bind policy button">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-045</span>Ready-to-bind item shows Bind Policy button</div>
+    <div class="duration">1248ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-046: sla breached items show overdue indicator">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-046</span>SLA breached items show Overdue indicator</div>
+    <div class="duration">1060ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-047: progress bars display correctly">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-047</span>Progress bars display correctly</div>
+    <div class="duration">1103ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-048: notes section visible on expanded item">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-048</span>Notes section visible on expanded item</div>
+    <div class="duration">1203ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-061: reinsurance displays heading and description">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-061</span>Reinsurance displays heading and description</div>
+    <div class="duration">1236ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-062: summary cards show reinsurance metrics">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-062</span>Summary cards show reinsurance metrics</div>
+    <div class="duration">1204ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-063: capacity utilization chart is visible">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-063</span>Capacity utilization chart is visible</div>
+    <div class="duration">1238ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-064: treaty type distribution pie chart is visible">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-064</span>Treaty type distribution pie chart is visible</div>
+    <div class="duration">1207ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-065: overall capacity utilization bar is visible">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-065</span>Overall capacity utilization bar is visible</div>
+    <div class="duration">1237ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-066: treaty portfolio table displays all columns">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-066</span>Treaty portfolio table displays all columns</div>
+    <div class="duration">1226ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-067: treaty portfolio shows 6 treaties">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-067</span>Treaty portfolio shows 6 treaties</div>
+    <div class="duration">1272ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-068: treaty types are displayed with badges">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-068</span>Treaty types are displayed with badges</div>
+    <div class="duration">1190ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-069: reinsurers are listed correctly">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-069</span>Reinsurers are listed correctly</div>
+    <div class="duration">1279ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-070: pending renewal treaty is marked">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-070</span>Pending renewal treaty is marked</div>
+    <div class="duration">1216ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-071: capacity percentage is displayed for each treaty">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-071</span>Capacity percentage is displayed for each treaty</div>
+    <div class="duration">1272ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-008: sidebar displays all 13 navigation items">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-008</span>Sidebar displays all 13 navigation items</div>
+    <div class="duration">1069ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-009: sidebar shows notifications with badge count">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-009</span>Sidebar shows Notifications with badge count</div>
+    <div class="duration">1014ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-010: sidebar shows settings button">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-010</span>Sidebar shows Settings button</div>
+    <div class="duration">1042ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-011: sidebar collapse toggle works">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-011</span>Sidebar collapse toggle works</div>
+    <div class="duration">1655ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-012: navigate to submissions view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-012</span>Navigate to Submissions view</div>
+    <div class="duration">1070ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-013: navigate to policy queue view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-013</span>Navigate to Policy Queue view</div>
+    <div class="duration">1064ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-014: navigate to claims view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-014</span>Navigate to Claims view</div>
+    <div class="duration">1026ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-015: navigate to fraud detection view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-015</span>Navigate to Fraud Detection view</div>
+    <div class="duration">1131ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-016: navigate to reinsurance view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-016</span>Navigate to Reinsurance view</div>
+    <div class="duration">1215ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-017: navigate to customer 360 view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-017</span>Navigate to Customer 360 view</div>
+    <div class="duration">1119ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-018: navigate to event stream view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-018</span>Navigate to Event Stream view</div>
+    <div class="duration">1063ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-019: navigate to analytics view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-019</span>Navigate to Analytics view</div>
+    <div class="duration">1487ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-020: navigate to team view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-020</span>Navigate to Team view</div>
+    <div class="duration">1261ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-021: navigate to notifications view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-021</span>Navigate to Notifications view</div>
+    <div class="duration">1163ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-022: navigate to settings view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-022</span>Navigate to Settings view</div>
+    <div class="duration">1078ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-023: dashboard is highlighted as active by default">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-023</span>Dashboard is highlighted as active by default</div>
+    <div class="duration">1064ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-089: submissions view displays correct heading">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-089</span>Submissions view displays correct heading</div>
+    <div class="duration">1132ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-090: submissions table shows column headers">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-090</span>Submissions table shows column headers</div>
+    <div class="duration">1104ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-091: submissions list shows multiple records">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-091</span>Submissions list shows multiple records</div>
+    <div class="duration">1109ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-092: click submission opens detail view">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-092</span>Click submission opens detail view</div>
+    <div class="duration">1285ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-093: submission detail shows assessment tabs">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-093</span>Submission detail shows assessment tabs</div>
+    <div class="duration">1187ms</div>
+  </div>
+<div class="test-item" data-type="ui" data-status="passed" data-name="tc-ui-094: back button returns to submissions list">
+    <svg class="icon pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div class="name"><span class="id">TC-UI-094</span>Back button returns to submissions list</div>
+    <div class="duration">1264ms</div>
+  </div></div>
+  <div class="footer">Underwriting Workbench &mdash; Playwright Regression Test Suite &mdash; Generated 2026-03-16 &mdash; Chromium Browser</div>
+</div>
+<script>
+const DATA={"stats":{"startTime":"2026-03-16T17:26:14.646Z","duration":43613.343,"expected":145,"skipped":0,"unexpected":0,"flaky":0},"suiteMap":{"API Regression Tests - All 14 API Routes":{"file":"api-regression.spec.ts","passed":45,"failed":0,"skipped":0,"total":45,"duration":32876,"tests":[{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-001: GET /api/risk-scoring without submissionId returns 400","status":"passed","duration":136,"startTime":"2026-03-16T17:26:17.862Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-002: POST /api/risk-scoring with valid submission ID","status":"passed","duration":1055,"startTime":"2026-03-16T17:26:17.918Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-003: POST /api/risk-scoring without submissionId returns 400","status":"passed","duration":115,"startTime":"2026-03-16T17:26:17.909Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-004: POST /api/credit-check with valid data","status":"passed","duration":1615,"startTime":"2026-03-16T17:26:17.933Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-005: POST /api/credit-check without submissionId returns 400","status":"passed","duration":44,"startTime":"2026-03-16T17:26:18.020Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-006: POST /api/compliance with valid submission ID","status":"passed","duration":1199,"startTime":"2026-03-16T17:26:18.045Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-007: POST /api/compliance without submissionId returns 400","status":"passed","duration":16,"startTime":"2026-03-16T17:26:18.083Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-008: POST /api/document-processing with valid data","status":"passed","duration":1810,"startTime":"2026-03-16T17:26:18.109Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-009: POST /api/document-processing without required fields returns 400","status":"passed","duration":23,"startTime":"2026-03-16T17:26:18.996Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-010: POST /api/fraud-detection with valid data","status":"passed","duration":2296,"startTime":"2026-03-16T17:26:19.031Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-011: POST /api/fraud-detection without submissionId returns 400","status":"passed","duration":12,"startTime":"2026-03-16T17:26:19.267Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-012: POST /api/pricing-engine with valid data","status":"passed","duration":718,"startTime":"2026-03-16T17:26:19.290Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-013: POST /api/pricing-engine without required fields returns 400","status":"passed","duration":19,"startTime":"2026-03-16T17:26:19.569Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-014: POST /api/reinsurance with valid data","status":"passed","duration":987,"startTime":"2026-03-16T17:26:19.599Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-015: POST /api/reinsurance without required fields returns 400","status":"passed","duration":14,"startTime":"2026-03-16T17:26:19.930Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-016: POST /api/claims-history with valid data","status":"passed","duration":1278,"startTime":"2026-03-16T17:26:19.955Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-017: POST /api/claims-history without submissionId returns 400","status":"passed","duration":16,"startTime":"2026-03-16T17:26:20.020Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-018: POST /api/geocoding with valid submission","status":"passed","duration":454,"startTime":"2026-03-16T17:26:20.045Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-019: POST /api/geocoding without submissionId returns 400","status":"passed","duration":10,"startTime":"2026-03-16T17:26:20.508Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-020: GET /api/notifications returns notifications list","status":"passed","duration":538,"startTime":"2026-03-16T17:26:20.531Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-021: GET /api/events/stream returns SSE response","status":"passed","duration":5179,"startTime":"2026-03-16T17:26:20.608Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-022: GET /api/claims-management returns claims and summary","status":"passed","duration":771,"startTime":"2026-03-16T17:26:21.078Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-023: POST /api/claims-management get_claim action","status":"passed","duration":675,"startTime":"2026-03-16T17:26:21.242Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-024: POST /api/claims-management update_status action","status":"passed","duration":666,"startTime":"2026-03-16T17:26:21.344Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-025: POST /api/claims-management assign_adjuster action","status":"passed","duration":1182,"startTime":"2026-03-16T17:26:21.857Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-026: POST /api/claims-management without action returns 400","status":"passed","duration":10,"startTime":"2026-03-16T17:26:21.932Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-027: POST /api/claims-management unknown action returns 400","status":"passed","duration":816,"startTime":"2026-03-16T17:26:21.950Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-028: GET /api/policy-queue returns queue and summary","status":"passed","duration":547,"startTime":"2026-03-16T17:26:22.021Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-029: POST /api/policy-queue escalate action","status":"passed","duration":1178,"startTime":"2026-03-16T17:26:22.578Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-030: POST /api/policy-queue bind action","status":"passed","duration":610,"startTime":"2026-03-16T17:26:22.776Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-031: POST /api/policy-queue reassign action","status":"passed","duration":831,"startTime":"2026-03-16T17:26:23.048Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-032: POST /api/policy-queue start_review action","status":"passed","duration":782,"startTime":"2026-03-16T17:26:23.394Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-033: POST /api/policy-queue without action returns 400","status":"passed","duration":13,"startTime":"2026-03-16T17:26:23.764Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-034: POST /api/policy-queue unknown action returns 400","status":"passed","duration":1077,"startTime":"2026-03-16T17:26:23.786Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-035: GET /api/customer-360 returns customers list","status":"passed","duration":522,"startTime":"2026-03-16T17:26:23.887Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-036: POST /api/customer-360 get_customer action","status":"passed","duration":1187,"startTime":"2026-03-16T17:26:24.184Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-037: POST /api/customer-360 get_risk_profile action","status":"passed","duration":747,"startTime":"2026-03-16T17:26:24.417Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-038: POST /api/customer-360 without action returns 400","status":"passed","duration":12,"startTime":"2026-03-16T17:26:24.872Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-039: POST /api/customer-360 unknown action returns 400","status":"passed","duration":599,"startTime":"2026-03-16T17:26:24.893Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-040: POST /api/risk-scoring with empty string submissionId","status":"passed","duration":10,"startTime":"2026-03-16T17:26:25.172Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-041: POST /api/claims-management get_claim with non-existent ID","status":"passed","duration":749,"startTime":"2026-03-16T17:26:25.191Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-042: POST /api/customer-360 get_customer with non-existent ID","status":"passed","duration":1112,"startTime":"2026-03-16T17:26:25.380Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-043: GET /api/claims-management response structure validation","status":"passed","duration":373,"startTime":"2026-03-16T17:26:25.500Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-044: GET /api/policy-queue response structure validation","status":"passed","duration":517,"startTime":"2026-03-16T17:26:25.881Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-045: GET /api/customer-360 response structure validation","status":"passed","duration":356,"startTime":"2026-03-16T17:26:25.948Z"}]},"Claims Management View - UI Regression":{"file":"ui-claims.spec.ts","passed":12,"failed":0,"skipped":0,"total":12,"duration":14940,"tests":[{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-024: Claims view displays correct heading and description","status":"passed","duration":1230,"startTime":"2026-03-16T17:26:26.056Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-025: Claims summary cards show correct metrics","status":"passed","duration":1313,"startTime":"2026-03-16T17:26:26.314Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-026: Claims list shows 6 claim records","status":"passed","duration":1174,"startTime":"2026-03-16T17:26:26.410Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-027: Claims search input is functional","status":"passed","duration":1378,"startTime":"2026-03-16T17:26:26.502Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-028: Claims status filter dropdown works","status":"passed","duration":1218,"startTime":"2026-03-16T17:26:27.298Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-029: Expand claim shows detailed information","status":"passed","duration":1218,"startTime":"2026-03-16T17:26:27.695Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-030: Expanded claim shows investigation timeline","status":"passed","duration":1211,"startTime":"2026-03-16T17:26:27.696Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-031: Expanded claim shows documents with status","status":"passed","duration":1288,"startTime":"2026-03-16T17:26:27.987Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-032: Expanded claim shows action buttons","status":"passed","duration":1250,"startTime":"2026-03-16T17:26:28.528Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-033: Claim displays reserve and paid amounts","status":"passed","duration":1217,"startTime":"2026-03-16T17:26:28.927Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-034: Claim shows priority badges (critical, high, medium, low)","status":"passed","duration":1159,"startTime":"2026-03-16T17:26:28.927Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-035: Collapse expanded claim on second click","status":"passed","duration":1284,"startTime":"2026-03-16T17:26:29.291Z"}]},"Customer 360 View - UI Regression":{"file":"ui-customer360.spec.ts","passed":17,"failed":0,"skipped":0,"total":17,"duration":21263,"tests":[{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-072: Customer 360 displays heading and description","status":"passed","duration":1106,"startTime":"2026-03-16T17:26:29.791Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-073: Customer search input is visible","status":"passed","duration":1105,"startTime":"2026-03-16T17:26:30.100Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-074: Customer list shows 5 customer cards","status":"passed","duration":1290,"startTime":"2026-03-16T17:26:30.162Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-075: Customer cards show risk score, policies, claims, LTV","status":"passed","duration":1260,"startTime":"2026-03-16T17:26:30.591Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-076: Customer cards show segment badges","status":"passed","duration":1152,"startTime":"2026-03-16T17:26:30.909Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-077: Search filters customers by name","status":"passed","duration":1274,"startTime":"2026-03-16T17:26:31.216Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-078: Click customer opens detailed view","status":"passed","duration":1226,"startTime":"2026-03-16T17:26:31.473Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-079: Customer detail shows contact information","status":"passed","duration":1185,"startTime":"2026-03-16T17:26:31.874Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-080: Customer detail shows metric cards","status":"passed","duration":1194,"startTime":"2026-03-16T17:26:32.076Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-081: Customer detail has tabbed interface","status":"passed","duration":1249,"startTime":"2026-03-16T17:26:32.512Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-082: Overview tab shows risk profile radar chart","status":"passed","duration":1223,"startTime":"2026-03-16T17:26:32.720Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-083: Overview tab shows recent interactions","status":"passed","duration":1374,"startTime":"2026-03-16T17:26:33.070Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-084: Policies tab shows customer policies","status":"passed","duration":1405,"startTime":"2026-03-16T17:26:33.286Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-085: Claims tab shows customer claims","status":"passed","duration":1209,"startTime":"2026-03-16T17:26:33.774Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-086: Interactions tab shows timeline","status":"passed","duration":1247,"startTime":"2026-03-16T17:26:33.966Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-087: Risk tab shows risk assessment details","status":"passed","duration":1382,"startTime":"2026-03-16T17:26:34.458Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-088: Back to List button returns to customer list","status":"passed","duration":1382,"startTime":"2026-03-16T17:26:34.705Z"}]},"Dashboard View - UI Regression":{"file":"ui-dashboard.spec.ts","passed":7,"failed":0,"skipped":0,"total":7,"duration":7468,"tests":[{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-001: Dashboard loads with correct heading","status":"passed","duration":1028,"startTime":"2026-03-16T17:26:34.997Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-002: Dashboard displays all 8 metric cards","status":"passed","duration":1012,"startTime":"2026-03-16T17:26:35.228Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-003: Dashboard shows charts section","status":"passed","duration":1021,"startTime":"2026-03-16T17:26:35.854Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-004: Dashboard shows Recent Stream Events","status":"passed","duration":1031,"startTime":"2026-03-16T17:26:36.036Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-005: Stream status indicator is visible in header","status":"passed","duration":1186,"startTime":"2026-03-16T17:26:36.108Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-006: User profile is shown in header","status":"passed","duration":1000,"startTime":"2026-03-16T17:26:36.251Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-007: Search bar is present and functional","status":"passed","duration":1190,"startTime":"2026-03-16T17:26:36.886Z"}]},"Event Stream & Analytics Views - UI Regression":{"file":"ui-event-stream.spec.ts","passed":6,"failed":0,"skipped":0,"total":6,"duration":7186,"tests":[{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-095: Event Stream view loads correctly","status":"passed","duration":1217,"startTime":"2026-03-16T17:26:37.080Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-096: Event stream has connect/disconnect toggle","status":"passed","duration":1123,"startTime":"2026-03-16T17:26:37.262Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-097: Event stream has clear events button","status":"passed","duration":1025,"startTime":"2026-03-16T17:26:37.328Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-098: Analytics view loads correctly","status":"passed","duration":1607,"startTime":"2026-03-16T17:26:38.099Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-099: Team view loads correctly","status":"passed","duration":1112,"startTime":"2026-03-16T17:26:38.309Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-100: Settings view loads correctly","status":"passed","duration":1102,"startTime":"2026-03-16T17:26:38.373Z"}]},"Fraud Detection View - UI Regression":{"file":"ui-fraud-detection.spec.ts","passed":12,"failed":0,"skipped":0,"total":12,"duration":19014,"tests":[{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-049: Fraud Detection displays heading and description","status":"passed","duration":1301,"startTime":"2026-03-16T17:26:38.396Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-050: Summary cards show fraud metrics","status":"passed","duration":1441,"startTime":"2026-03-16T17:26:39.445Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-051: Fraud indicator distribution chart is visible","status":"passed","duration":1345,"startTime":"2026-03-16T17:26:39.490Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-052: Fraud cases list shows 5 cases","status":"passed","duration":1383,"startTime":"2026-03-16T17:26:39.722Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-053: Search fraud cases works","status":"passed","duration":1269,"startTime":"2026-03-16T17:26:39.725Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-054: Filter by risk level works","status":"passed","duration":2021,"startTime":"2026-03-16T17:26:40.851Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-055: Expand fraud case shows investigation details","status":"passed","duration":2148,"startTime":"2026-03-16T17:26:40.896Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-056: Expanded case shows fraud indicators with severity","status":"passed","duration":2135,"startTime":"2026-03-16T17:26:41.007Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-057: Expanded confirmed fraud case shows view submission button","status":"passed","duration":2216,"startTime":"2026-03-16T17:26:41.124Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-058: Risk score badges have correct color coding","status":"passed","duration":1170,"startTime":"2026-03-16T17:26:42.887Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-059: Exposure amounts displayed correctly","status":"passed","duration":1168,"startTime":"2026-03-16T17:26:43.058Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-060: Collapse expanded fraud case","status":"passed","duration":1417,"startTime":"2026-03-16T17:26:43.159Z"}]},"Policy Queue View - UI Regression":{"file":"ui-policy-queue.spec.ts","passed":13,"failed":0,"skipped":0,"total":13,"duration":15075,"tests":[{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-036: Policy Queue displays correct heading","status":"passed","duration":1000,"startTime":"2026-03-16T17:26:43.374Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-037: Summary cards show queue metrics","status":"passed","duration":1188,"startTime":"2026-03-16T17:26:44.074Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-038: Queue displays 6 policy items","status":"passed","duration":1174,"startTime":"2026-03-16T17:26:44.244Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-039: Sort buttons are visible and clickable","status":"passed","duration":1167,"startTime":"2026-03-16T17:26:44.405Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-040: Sort by Completion changes order","status":"passed","duration":1324,"startTime":"2026-03-16T17:26:44.594Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-041: Filter by status works","status":"passed","duration":1060,"startTime":"2026-03-16T17:26:45.275Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-042: Expand queue item shows details","status":"passed","duration":1190,"startTime":"2026-03-16T17:26:45.430Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-043: Expanded item shows required actions checklist","status":"passed","duration":1214,"startTime":"2026-03-16T17:26:45.587Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-044: Expanded escalated item shows Reassign button","status":"passed","duration":1144,"startTime":"2026-03-16T17:26:45.933Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-045: Ready-to-bind item shows Bind Policy button","status":"passed","duration":1248,"startTime":"2026-03-16T17:26:46.347Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-046: SLA breached items show Overdue indicator","status":"passed","duration":1060,"startTime":"2026-03-16T17:26:46.633Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-047: Progress bars display correctly","status":"passed","duration":1103,"startTime":"2026-03-16T17:26:46.815Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-048: Notes section visible on expanded item","status":"passed","duration":1203,"startTime":"2026-03-16T17:26:47.087Z"}]},"Reinsurance Management View - UI Regression":{"file":"ui-reinsurance.spec.ts","passed":11,"failed":0,"skipped":0,"total":11,"duration":13577,"tests":[{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-061: Reinsurance displays heading and description","status":"passed","duration":1236,"startTime":"2026-03-16T17:26:47.607Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-062: Summary cards show reinsurance metrics","status":"passed","duration":1204,"startTime":"2026-03-16T17:26:47.706Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-063: Capacity utilization chart is visible","status":"passed","duration":1238,"startTime":"2026-03-16T17:26:47.935Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-064: Treaty type distribution pie chart is visible","status":"passed","duration":1207,"startTime":"2026-03-16T17:26:48.317Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-065: Overall capacity utilization bar is visible","status":"passed","duration":1237,"startTime":"2026-03-16T17:26:48.853Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-066: Treaty portfolio table displays all columns","status":"passed","duration":1226,"startTime":"2026-03-16T17:26:48.920Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-067: Treaty portfolio shows 6 treaties","status":"passed","duration":1272,"startTime":"2026-03-16T17:26:49.188Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-068: Treaty types are displayed with badges","status":"passed","duration":1190,"startTime":"2026-03-16T17:26:49.535Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-069: Reinsurers are listed correctly","status":"passed","duration":1279,"startTime":"2026-03-16T17:26:50.102Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-070: Pending renewal treaty is marked","status":"passed","duration":1216,"startTime":"2026-03-16T17:26:50.161Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-071: Capacity percentage is displayed for each treaty","status":"passed","duration":1272,"startTime":"2026-03-16T17:26:50.471Z"}]},"Sidebar Navigation - UI Regression":{"file":"ui-sidebar-navigation.spec.ts","passed":16,"failed":0,"skipped":0,"total":16,"duration":18521,"tests":[{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-008: Sidebar displays all 13 navigation items","status":"passed","duration":1069,"startTime":"2026-03-16T17:26:50.740Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-009: Sidebar shows Notifications with badge count","status":"passed","duration":1014,"startTime":"2026-03-16T17:26:51.393Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-010: Sidebar shows Settings button","status":"passed","duration":1042,"startTime":"2026-03-16T17:26:51.394Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-011: Sidebar collapse toggle works","status":"passed","duration":1655,"startTime":"2026-03-16T17:26:51.755Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-012: Navigate to Submissions view","status":"passed","duration":1070,"startTime":"2026-03-16T17:26:51.820Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-013: Navigate to Policy Queue view","status":"passed","duration":1064,"startTime":"2026-03-16T17:26:52.417Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-014: Navigate to Claims view","status":"passed","duration":1026,"startTime":"2026-03-16T17:26:52.449Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-015: Navigate to Fraud Detection view","status":"passed","duration":1131,"startTime":"2026-03-16T17:26:52.901Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-016: Navigate to Reinsurance view","status":"passed","duration":1215,"startTime":"2026-03-16T17:26:53.426Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-017: Navigate to Customer 360 view","status":"passed","duration":1119,"startTime":"2026-03-16T17:26:53.487Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-018: Navigate to Event Stream view","status":"passed","duration":1063,"startTime":"2026-03-16T17:26:53.492Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-019: Navigate to Analytics view","status":"passed","duration":1487,"startTime":"2026-03-16T17:26:54.043Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-020: Navigate to Team view","status":"passed","duration":1261,"startTime":"2026-03-16T17:26:54.565Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-021: Navigate to Notifications view","status":"passed","duration":1163,"startTime":"2026-03-16T17:26:54.616Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-022: Navigate to Settings view","status":"passed","duration":1078,"startTime":"2026-03-16T17:26:54.652Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-023: Dashboard is highlighted as active by default","status":"passed","duration":1064,"startTime":"2026-03-16T17:26:55.542Z"}]},"Submissions View - UI Regression":{"file":"ui-submissions.spec.ts","passed":6,"failed":0,"skipped":0,"total":6,"duration":7081,"tests":[{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-089: Submissions view displays correct heading","status":"passed","duration":1132,"startTime":"2026-03-16T17:26:55.759Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-090: Submissions table shows column headers","status":"passed","duration":1104,"startTime":"2026-03-16T17:26:55.797Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-091: Submissions list shows multiple records","status":"passed","duration":1109,"startTime":"2026-03-16T17:26:55.848Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-092: Click submission opens detail view","status":"passed","duration":1285,"startTime":"2026-03-16T17:26:56.618Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-093: Submission detail shows assessment tabs","status":"passed","duration":1187,"startTime":"2026-03-16T17:26:56.910Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-094: Back button returns to submissions list","status":"passed","duration":1264,"startTime":"2026-03-16T17:26:56.922Z"}]}},"uiCount":100,"uiPassed":100,"apiCount":45,"apiPassed":45,"tests":[{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-001: GET /api/risk-scoring without submissionId returns 400","status":"passed","duration":136,"startTime":"2026-03-16T17:26:17.862Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-002: POST /api/risk-scoring with valid submission ID","status":"passed","duration":1055,"startTime":"2026-03-16T17:26:17.918Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-003: POST /api/risk-scoring without submissionId returns 400","status":"passed","duration":115,"startTime":"2026-03-16T17:26:17.909Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-004: POST /api/credit-check with valid data","status":"passed","duration":1615,"startTime":"2026-03-16T17:26:17.933Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-005: POST /api/credit-check without submissionId returns 400","status":"passed","duration":44,"startTime":"2026-03-16T17:26:18.020Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-006: POST /api/compliance with valid submission ID","status":"passed","duration":1199,"startTime":"2026-03-16T17:26:18.045Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-007: POST /api/compliance without submissionId returns 400","status":"passed","duration":16,"startTime":"2026-03-16T17:26:18.083Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-008: POST /api/document-processing with valid data","status":"passed","duration":1810,"startTime":"2026-03-16T17:26:18.109Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-009: POST /api/document-processing without required fields returns 400","status":"passed","duration":23,"startTime":"2026-03-16T17:26:18.996Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-010: POST /api/fraud-detection with valid data","status":"passed","duration":2296,"startTime":"2026-03-16T17:26:19.031Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-011: POST /api/fraud-detection without submissionId returns 400","status":"passed","duration":12,"startTime":"2026-03-16T17:26:19.267Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-012: POST /api/pricing-engine with valid data","status":"passed","duration":718,"startTime":"2026-03-16T17:26:19.290Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-013: POST /api/pricing-engine without required fields returns 400","status":"passed","duration":19,"startTime":"2026-03-16T17:26:19.569Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-014: POST /api/reinsurance with valid data","status":"passed","duration":987,"startTime":"2026-03-16T17:26:19.599Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-015: POST /api/reinsurance without required fields returns 400","status":"passed","duration":14,"startTime":"2026-03-16T17:26:19.930Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-016: POST /api/claims-history with valid data","status":"passed","duration":1278,"startTime":"2026-03-16T17:26:19.955Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-017: POST /api/claims-history without submissionId returns 400","status":"passed","duration":16,"startTime":"2026-03-16T17:26:20.020Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-018: POST /api/geocoding with valid submission","status":"passed","duration":454,"startTime":"2026-03-16T17:26:20.045Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-019: POST /api/geocoding without submissionId returns 400","status":"passed","duration":10,"startTime":"2026-03-16T17:26:20.508Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-020: GET /api/notifications returns notifications list","status":"passed","duration":538,"startTime":"2026-03-16T17:26:20.531Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-021: GET /api/events/stream returns SSE response","status":"passed","duration":5179,"startTime":"2026-03-16T17:26:20.608Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-022: GET /api/claims-management returns claims and summary","status":"passed","duration":771,"startTime":"2026-03-16T17:26:21.078Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-023: POST /api/claims-management get_claim action","status":"passed","duration":675,"startTime":"2026-03-16T17:26:21.242Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-024: POST /api/claims-management update_status action","status":"passed","duration":666,"startTime":"2026-03-16T17:26:21.344Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-025: POST /api/claims-management assign_adjuster action","status":"passed","duration":1182,"startTime":"2026-03-16T17:26:21.857Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-026: POST /api/claims-management without action returns 400","status":"passed","duration":10,"startTime":"2026-03-16T17:26:21.932Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-027: POST /api/claims-management unknown action returns 400","status":"passed","duration":816,"startTime":"2026-03-16T17:26:21.950Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-028: GET /api/policy-queue returns queue and summary","status":"passed","duration":547,"startTime":"2026-03-16T17:26:22.021Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-029: POST /api/policy-queue escalate action","status":"passed","duration":1178,"startTime":"2026-03-16T17:26:22.578Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-030: POST /api/policy-queue bind action","status":"passed","duration":610,"startTime":"2026-03-16T17:26:22.776Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-031: POST /api/policy-queue reassign action","status":"passed","duration":831,"startTime":"2026-03-16T17:26:23.048Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-032: POST /api/policy-queue start_review action","status":"passed","duration":782,"startTime":"2026-03-16T17:26:23.394Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-033: POST /api/policy-queue without action returns 400","status":"passed","duration":13,"startTime":"2026-03-16T17:26:23.764Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-034: POST /api/policy-queue unknown action returns 400","status":"passed","duration":1077,"startTime":"2026-03-16T17:26:23.786Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-035: GET /api/customer-360 returns customers list","status":"passed","duration":522,"startTime":"2026-03-16T17:26:23.887Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-036: POST /api/customer-360 get_customer action","status":"passed","duration":1187,"startTime":"2026-03-16T17:26:24.184Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-037: POST /api/customer-360 get_risk_profile action","status":"passed","duration":747,"startTime":"2026-03-16T17:26:24.417Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-038: POST /api/customer-360 without action returns 400","status":"passed","duration":12,"startTime":"2026-03-16T17:26:24.872Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-039: POST /api/customer-360 unknown action returns 400","status":"passed","duration":599,"startTime":"2026-03-16T17:26:24.893Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-040: POST /api/risk-scoring with empty string submissionId","status":"passed","duration":10,"startTime":"2026-03-16T17:26:25.172Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-041: POST /api/claims-management get_claim with non-existent ID","status":"passed","duration":749,"startTime":"2026-03-16T17:26:25.191Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-042: POST /api/customer-360 get_customer with non-existent ID","status":"passed","duration":1112,"startTime":"2026-03-16T17:26:25.380Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-043: GET /api/claims-management response structure validation","status":"passed","duration":373,"startTime":"2026-03-16T17:26:25.500Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-044: GET /api/policy-queue response structure validation","status":"passed","duration":517,"startTime":"2026-03-16T17:26:25.881Z"},{"suite":"API Regression Tests - All 14 API Routes","file":"api-regression.spec.ts","title":"TC-API-045: GET /api/customer-360 response structure validation","status":"passed","duration":356,"startTime":"2026-03-16T17:26:25.948Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-024: Claims view displays correct heading and description","status":"passed","duration":1230,"startTime":"2026-03-16T17:26:26.056Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-025: Claims summary cards show correct metrics","status":"passed","duration":1313,"startTime":"2026-03-16T17:26:26.314Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-026: Claims list shows 6 claim records","status":"passed","duration":1174,"startTime":"2026-03-16T17:26:26.410Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-027: Claims search input is functional","status":"passed","duration":1378,"startTime":"2026-03-16T17:26:26.502Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-028: Claims status filter dropdown works","status":"passed","duration":1218,"startTime":"2026-03-16T17:26:27.298Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-029: Expand claim shows detailed information","status":"passed","duration":1218,"startTime":"2026-03-16T17:26:27.695Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-030: Expanded claim shows investigation timeline","status":"passed","duration":1211,"startTime":"2026-03-16T17:26:27.696Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-031: Expanded claim shows documents with status","status":"passed","duration":1288,"startTime":"2026-03-16T17:26:27.987Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-032: Expanded claim shows action buttons","status":"passed","duration":1250,"startTime":"2026-03-16T17:26:28.528Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-033: Claim displays reserve and paid amounts","status":"passed","duration":1217,"startTime":"2026-03-16T17:26:28.927Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-034: Claim shows priority badges (critical, high, medium, low)","status":"passed","duration":1159,"startTime":"2026-03-16T17:26:28.927Z"},{"suite":"Claims Management View - UI Regression","file":"ui-claims.spec.ts","title":"TC-UI-035: Collapse expanded claim on second click","status":"passed","duration":1284,"startTime":"2026-03-16T17:26:29.291Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-072: Customer 360 displays heading and description","status":"passed","duration":1106,"startTime":"2026-03-16T17:26:29.791Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-073: Customer search input is visible","status":"passed","duration":1105,"startTime":"2026-03-16T17:26:30.100Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-074: Customer list shows 5 customer cards","status":"passed","duration":1290,"startTime":"2026-03-16T17:26:30.162Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-075: Customer cards show risk score, policies, claims, LTV","status":"passed","duration":1260,"startTime":"2026-03-16T17:26:30.591Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-076: Customer cards show segment badges","status":"passed","duration":1152,"startTime":"2026-03-16T17:26:30.909Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-077: Search filters customers by name","status":"passed","duration":1274,"startTime":"2026-03-16T17:26:31.216Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-078: Click customer opens detailed view","status":"passed","duration":1226,"startTime":"2026-03-16T17:26:31.473Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-079: Customer detail shows contact information","status":"passed","duration":1185,"startTime":"2026-03-16T17:26:31.874Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-080: Customer detail shows metric cards","status":"passed","duration":1194,"startTime":"2026-03-16T17:26:32.076Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-081: Customer detail has tabbed interface","status":"passed","duration":1249,"startTime":"2026-03-16T17:26:32.512Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-082: Overview tab shows risk profile radar chart","status":"passed","duration":1223,"startTime":"2026-03-16T17:26:32.720Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-083: Overview tab shows recent interactions","status":"passed","duration":1374,"startTime":"2026-03-16T17:26:33.070Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-084: Policies tab shows customer policies","status":"passed","duration":1405,"startTime":"2026-03-16T17:26:33.286Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-085: Claims tab shows customer claims","status":"passed","duration":1209,"startTime":"2026-03-16T17:26:33.774Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-086: Interactions tab shows timeline","status":"passed","duration":1247,"startTime":"2026-03-16T17:26:33.966Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-087: Risk tab shows risk assessment details","status":"passed","duration":1382,"startTime":"2026-03-16T17:26:34.458Z"},{"suite":"Customer 360 View - UI Regression","file":"ui-customer360.spec.ts","title":"TC-UI-088: Back to List button returns to customer list","status":"passed","duration":1382,"startTime":"2026-03-16T17:26:34.705Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-001: Dashboard loads with correct heading","status":"passed","duration":1028,"startTime":"2026-03-16T17:26:34.997Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-002: Dashboard displays all 8 metric cards","status":"passed","duration":1012,"startTime":"2026-03-16T17:26:35.228Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-003: Dashboard shows charts section","status":"passed","duration":1021,"startTime":"2026-03-16T17:26:35.854Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-004: Dashboard shows Recent Stream Events","status":"passed","duration":1031,"startTime":"2026-03-16T17:26:36.036Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-005: Stream status indicator is visible in header","status":"passed","duration":1186,"startTime":"2026-03-16T17:26:36.108Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-006: User profile is shown in header","status":"passed","duration":1000,"startTime":"2026-03-16T17:26:36.251Z"},{"suite":"Dashboard View - UI Regression","file":"ui-dashboard.spec.ts","title":"TC-UI-007: Search bar is present and functional","status":"passed","duration":1190,"startTime":"2026-03-16T17:26:36.886Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-095: Event Stream view loads correctly","status":"passed","duration":1217,"startTime":"2026-03-16T17:26:37.080Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-096: Event stream has connect/disconnect toggle","status":"passed","duration":1123,"startTime":"2026-03-16T17:26:37.262Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-097: Event stream has clear events button","status":"passed","duration":1025,"startTime":"2026-03-16T17:26:37.328Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-098: Analytics view loads correctly","status":"passed","duration":1607,"startTime":"2026-03-16T17:26:38.099Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-099: Team view loads correctly","status":"passed","duration":1112,"startTime":"2026-03-16T17:26:38.309Z"},{"suite":"Event Stream & Analytics Views - UI Regression","file":"ui-event-stream.spec.ts","title":"TC-UI-100: Settings view loads correctly","status":"passed","duration":1102,"startTime":"2026-03-16T17:26:38.373Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-049: Fraud Detection displays heading and description","status":"passed","duration":1301,"startTime":"2026-03-16T17:26:38.396Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-050: Summary cards show fraud metrics","status":"passed","duration":1441,"startTime":"2026-03-16T17:26:39.445Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-051: Fraud indicator distribution chart is visible","status":"passed","duration":1345,"startTime":"2026-03-16T17:26:39.490Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-052: Fraud cases list shows 5 cases","status":"passed","duration":1383,"startTime":"2026-03-16T17:26:39.722Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-053: Search fraud cases works","status":"passed","duration":1269,"startTime":"2026-03-16T17:26:39.725Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-054: Filter by risk level works","status":"passed","duration":2021,"startTime":"2026-03-16T17:26:40.851Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-055: Expand fraud case shows investigation details","status":"passed","duration":2148,"startTime":"2026-03-16T17:26:40.896Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-056: Expanded case shows fraud indicators with severity","status":"passed","duration":2135,"startTime":"2026-03-16T17:26:41.007Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-057: Expanded confirmed fraud case shows view submission button","status":"passed","duration":2216,"startTime":"2026-03-16T17:26:41.124Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-058: Risk score badges have correct color coding","status":"passed","duration":1170,"startTime":"2026-03-16T17:26:42.887Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-059: Exposure amounts displayed correctly","status":"passed","duration":1168,"startTime":"2026-03-16T17:26:43.058Z"},{"suite":"Fraud Detection View - UI Regression","file":"ui-fraud-detection.spec.ts","title":"TC-UI-060: Collapse expanded fraud case","status":"passed","duration":1417,"startTime":"2026-03-16T17:26:43.159Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-036: Policy Queue displays correct heading","status":"passed","duration":1000,"startTime":"2026-03-16T17:26:43.374Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-037: Summary cards show queue metrics","status":"passed","duration":1188,"startTime":"2026-03-16T17:26:44.074Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-038: Queue displays 6 policy items","status":"passed","duration":1174,"startTime":"2026-03-16T17:26:44.244Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-039: Sort buttons are visible and clickable","status":"passed","duration":1167,"startTime":"2026-03-16T17:26:44.405Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-040: Sort by Completion changes order","status":"passed","duration":1324,"startTime":"2026-03-16T17:26:44.594Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-041: Filter by status works","status":"passed","duration":1060,"startTime":"2026-03-16T17:26:45.275Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-042: Expand queue item shows details","status":"passed","duration":1190,"startTime":"2026-03-16T17:26:45.430Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-043: Expanded item shows required actions checklist","status":"passed","duration":1214,"startTime":"2026-03-16T17:26:45.587Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-044: Expanded escalated item shows Reassign button","status":"passed","duration":1144,"startTime":"2026-03-16T17:26:45.933Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-045: Ready-to-bind item shows Bind Policy button","status":"passed","duration":1248,"startTime":"2026-03-16T17:26:46.347Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-046: SLA breached items show Overdue indicator","status":"passed","duration":1060,"startTime":"2026-03-16T17:26:46.633Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-047: Progress bars display correctly","status":"passed","duration":1103,"startTime":"2026-03-16T17:26:46.815Z"},{"suite":"Policy Queue View - UI Regression","file":"ui-policy-queue.spec.ts","title":"TC-UI-048: Notes section visible on expanded item","status":"passed","duration":1203,"startTime":"2026-03-16T17:26:47.087Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-061: Reinsurance displays heading and description","status":"passed","duration":1236,"startTime":"2026-03-16T17:26:47.607Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-062: Summary cards show reinsurance metrics","status":"passed","duration":1204,"startTime":"2026-03-16T17:26:47.706Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-063: Capacity utilization chart is visible","status":"passed","duration":1238,"startTime":"2026-03-16T17:26:47.935Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-064: Treaty type distribution pie chart is visible","status":"passed","duration":1207,"startTime":"2026-03-16T17:26:48.317Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-065: Overall capacity utilization bar is visible","status":"passed","duration":1237,"startTime":"2026-03-16T17:26:48.853Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-066: Treaty portfolio table displays all columns","status":"passed","duration":1226,"startTime":"2026-03-16T17:26:48.920Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-067: Treaty portfolio shows 6 treaties","status":"passed","duration":1272,"startTime":"2026-03-16T17:26:49.188Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-068: Treaty types are displayed with badges","status":"passed","duration":1190,"startTime":"2026-03-16T17:26:49.535Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-069: Reinsurers are listed correctly","status":"passed","duration":1279,"startTime":"2026-03-16T17:26:50.102Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-070: Pending renewal treaty is marked","status":"passed","duration":1216,"startTime":"2026-03-16T17:26:50.161Z"},{"suite":"Reinsurance Management View - UI Regression","file":"ui-reinsurance.spec.ts","title":"TC-UI-071: Capacity percentage is displayed for each treaty","status":"passed","duration":1272,"startTime":"2026-03-16T17:26:50.471Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-008: Sidebar displays all 13 navigation items","status":"passed","duration":1069,"startTime":"2026-03-16T17:26:50.740Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-009: Sidebar shows Notifications with badge count","status":"passed","duration":1014,"startTime":"2026-03-16T17:26:51.393Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-010: Sidebar shows Settings button","status":"passed","duration":1042,"startTime":"2026-03-16T17:26:51.394Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-011: Sidebar collapse toggle works","status":"passed","duration":1655,"startTime":"2026-03-16T17:26:51.755Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-012: Navigate to Submissions view","status":"passed","duration":1070,"startTime":"2026-03-16T17:26:51.820Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-013: Navigate to Policy Queue view","status":"passed","duration":1064,"startTime":"2026-03-16T17:26:52.417Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-014: Navigate to Claims view","status":"passed","duration":1026,"startTime":"2026-03-16T17:26:52.449Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-015: Navigate to Fraud Detection view","status":"passed","duration":1131,"startTime":"2026-03-16T17:26:52.901Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-016: Navigate to Reinsurance view","status":"passed","duration":1215,"startTime":"2026-03-16T17:26:53.426Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-017: Navigate to Customer 360 view","status":"passed","duration":1119,"startTime":"2026-03-16T17:26:53.487Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-018: Navigate to Event Stream view","status":"passed","duration":1063,"startTime":"2026-03-16T17:26:53.492Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-019: Navigate to Analytics view","status":"passed","duration":1487,"startTime":"2026-03-16T17:26:54.043Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-020: Navigate to Team view","status":"passed","duration":1261,"startTime":"2026-03-16T17:26:54.565Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-021: Navigate to Notifications view","status":"passed","duration":1163,"startTime":"2026-03-16T17:26:54.616Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-022: Navigate to Settings view","status":"passed","duration":1078,"startTime":"2026-03-16T17:26:54.652Z"},{"suite":"Sidebar Navigation - UI Regression","file":"ui-sidebar-navigation.spec.ts","title":"TC-UI-023: Dashboard is highlighted as active by default","status":"passed","duration":1064,"startTime":"2026-03-16T17:26:55.542Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-089: Submissions view displays correct heading","status":"passed","duration":1132,"startTime":"2026-03-16T17:26:55.759Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-090: Submissions table shows column headers","status":"passed","duration":1104,"startTime":"2026-03-16T17:26:55.797Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-091: Submissions list shows multiple records","status":"passed","duration":1109,"startTime":"2026-03-16T17:26:55.848Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-092: Click submission opens detail view","status":"passed","duration":1285,"startTime":"2026-03-16T17:26:56.618Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-093: Submission detail shows assessment tabs","status":"passed","duration":1187,"startTime":"2026-03-16T17:26:56.910Z"},{"suite":"Submissions View - UI Regression","file":"ui-submissions.spec.ts","title":"TC-UI-094: Back button returns to submissions list","status":"passed","duration":1264,"startTime":"2026-03-16T17:26:56.922Z"}]};
+new Chart(document.getElementById('resultsChart'),{type:'doughnut',data:{labels:['Passed','Failed','Skipped','Flaky'],datasets:[{data:[DATA.stats.expected,DATA.stats.unexpected,DATA.stats.skipped,DATA.stats.flaky],backgroundColor:['#059669','#dc2626','#d97706','#7c3aed'],borderColor:'#1e293b',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',padding:16,font:{size:12}}}}}});
+const sN=Object.keys(DATA.suiteMap).map(n=>n.length>30?n.substring(0,28)+'...':n);
+new Chart(document.getElementById('modulesChart'),{type:'bar',data:{labels:sN,datasets:[{label:'Passed',data:Object.values(DATA.suiteMap).map(s=>s.passed),backgroundColor:'#059669'},{label:'Failed',data:Object.values(DATA.suiteMap).map(s=>s.failed),backgroundColor:'#dc2626'}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{ticks:{color:'#64748b',font:{size:10},maxRotation:45},grid:{display:false}},y:{ticks:{color:'#64748b'},grid:{color:'#1e293b'}}},plugins:{legend:{labels:{color:'#94a3b8'}}}}});
+new Chart(document.getElementById('durationChart'),{type:'bar',data:{labels:sN,datasets:[{label:'Duration (ms)',data:Object.values(DATA.suiteMap).map(s=>s.duration),backgroundColor:'#3b82f6',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',scales:{x:{ticks:{color:'#64748b'},grid:{color:'#1e293b'}},y:{ticks:{color:'#94a3b8',font:{size:11}},grid:{display:false}}},plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('coverageChart'),{type:'pie',data:{labels:['UI Tests ('+DATA.uiCount+')','API Tests ('+DATA.apiCount+')'],datasets:[{data:[DATA.uiCount,DATA.apiCount],backgroundColor:['#8b5cf6','#06b6d4'],borderColor:'#1e293b',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',padding:16,font:{size:13}}}}}});
+function filterTests(type){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));event.target.classList.add('active');document.querySelectorAll('.test-item').forEach(el=>{if(type==='all')el.style.display='';else if(type==='ui')el.style.display=el.dataset.type==='ui'?'':'none';else if(type==='api')el.style.display=el.dataset.type==='api'?'':'none';else if(type==='passed')el.style.display=el.dataset.status==='passed'?'':'none';else if(type==='failed')el.style.display=el.dataset.status!=='passed'?'':'none';})}
+function searchTests(q){q=q.toLowerCase();document.querySelectorAll('.test-item').forEach(el=>{el.style.display=el.dataset.name.includes(q)?'':'none';})}
+</script>
+</body>
+</html>
