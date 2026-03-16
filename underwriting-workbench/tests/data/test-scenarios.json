@@ -1,0 +1,375 @@
+{
+  "metadata": {
+    "generatedBy": "AI Test Data Generator",
+    "generatedAt": "2024-03-15T00:00:00Z",
+    "version": "1.0.0",
+    "description": "AI-generated data-driven regression test scenarios for Underwriting Workbench APIs"
+  },
+  "apiTests": {
+    "riskScoring": {
+      "endpoint": "/api/risk-scoring",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "RS-001",
+          "name": "Valid submission - standard risk",
+          "input": { "submissionId": "SUB-2024-001" },
+          "expectedStatus": 200,
+          "expectedFields": ["submissionId", "overallScore", "factors", "recommendation", "assessedAt"],
+          "validations": {
+            "overallScore": { "type": "number", "min": 0, "max": 100 },
+            "factors": { "type": "array", "minLength": 1 },
+            "recommendation": { "type": "string", "oneOf": ["approve", "decline", "refer", "request_more_info"] }
+          }
+        },
+        {
+          "id": "RS-002",
+          "name": "Valid submission - high risk construction",
+          "input": { "submissionId": "SUB-2024-002" },
+          "expectedStatus": 200,
+          "validations": {
+            "overallScore": { "type": "number", "min": 0, "max": 100 },
+            "factors": { "type": "array", "minLength": 3 }
+          }
+        },
+        {
+          "id": "RS-003",
+          "name": "Missing submissionId - should fail",
+          "input": {},
+          "expectedStatus": 400,
+          "expectedFields": ["error"]
+        },
+        {
+          "id": "RS-004",
+          "name": "Unknown submission ID",
+          "input": { "submissionId": "SUB-9999-999" },
+          "expectedStatus": 200,
+          "validations": {
+            "overallScore": { "type": "number", "min": 0, "max": 100 }
+          }
+        }
+      ]
+    },
+    "creditCheck": {
+      "endpoint": "/api/credit-check",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "CC-001",
+          "name": "Valid credit check - high score applicant",
+          "input": { "submissionId": "SUB-2024-001" },
+          "expectedStatus": 200,
+          "expectedFields": ["submissionId", "score", "rating", "delinquencies", "bankruptcies", "liens", "checkedAt"],
+          "validations": {
+            "score": { "type": "number", "min": 300, "max": 850 },
+            "rating": { "type": "string", "oneOf": ["excellent", "good", "fair", "poor"] },
+            "delinquencies": { "type": "number", "min": 0 },
+            "bankruptcies": { "type": "number", "min": 0 }
+          }
+        },
+        {
+          "id": "CC-002",
+          "name": "Valid credit check - low score applicant",
+          "input": { "submissionId": "SUB-2024-007" },
+          "expectedStatus": 200,
+          "validations": {
+            "score": { "type": "number", "min": 300, "max": 850 },
+            "rating": { "type": "string", "oneOf": ["excellent", "good", "fair", "poor"] }
+          }
+        },
+        {
+          "id": "CC-003",
+          "name": "Missing submissionId",
+          "input": {},
+          "expectedStatus": 400
+        }
+      ]
+    },
+    "compliance": {
+      "endpoint": "/api/compliance",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "CMP-001",
+          "name": "Full compliance check",
+          "input": { "submissionId": "SUB-2024-001", "state": "TX" },
+          "expectedStatus": 200,
+          "expectedFields": ["submissionId", "status", "checks", "checkedAt"],
+          "validations": {
+            "status": { "type": "string", "oneOf": ["passed", "failed", "review_required"] },
+            "checks": { "type": "array", "minLength": 5 }
+          }
+        },
+        {
+          "id": "CMP-002",
+          "name": "Compliance check - different state",
+          "input": { "submissionId": "SUB-2024-003", "state": "CA" },
+          "expectedStatus": 200,
+          "validations": {
+            "status": { "type": "string", "oneOf": ["passed", "failed", "review_required"] }
+          }
+        },
+        {
+          "id": "CMP-003",
+          "name": "Missing submissionId",
+          "input": { "state": "TX" },
+          "expectedStatus": 400
+        }
+      ]
+    },
+    "documentProcessing": {
+      "endpoint": "/api/document-processing",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "DP-001",
+          "name": "Process application document",
+          "input": { "submissionId": "SUB-2024-001", "documentId": "doc-001", "documentType": "application" },
+          "expectedStatus": 200,
+          "expectedFields": ["documentId", "submissionId", "status", "classification", "extractedData", "confidence", "ocrQuality", "processedAt"],
+          "validations": {
+            "confidence": { "type": "number", "min": 0, "max": 1 },
+            "ocrQuality": { "type": "string", "oneOf": ["high", "medium", "low"] },
+            "status": { "type": "string", "oneOf": ["processed", "failed", "partial"] }
+          }
+        },
+        {
+          "id": "DP-002",
+          "name": "Process financial statement",
+          "input": { "submissionId": "SUB-2024-001", "documentId": "doc-002", "documentType": "financial_statement" },
+          "expectedStatus": 200,
+          "validations": {
+            "extractedData": { "type": "object" }
+          }
+        },
+        {
+          "id": "DP-003",
+          "name": "Missing required fields",
+          "input": { "submissionId": "SUB-2024-001" },
+          "expectedStatus": 400
+        }
+      ]
+    },
+    "fraudDetection": {
+      "endpoint": "/api/fraud-detection",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "FD-001",
+          "name": "Fraud check - low risk applicant",
+          "input": { "submissionId": "SUB-2024-001" },
+          "expectedStatus": 200,
+          "expectedFields": ["submissionId", "riskLevel", "score", "indicators", "checkedAt"],
+          "validations": {
+            "riskLevel": { "type": "string", "oneOf": ["low", "medium", "high"] },
+            "score": { "type": "number", "min": 0, "max": 100 },
+            "indicators": { "type": "array" }
+          }
+        },
+        {
+          "id": "FD-002",
+          "name": "Fraud check - suspicious applicant",
+          "input": { "submissionId": "SUB-2024-007" },
+          "expectedStatus": 200,
+          "validations": {
+            "riskLevel": { "type": "string", "oneOf": ["low", "medium", "high"] },
+            "score": { "type": "number", "min": 0, "max": 100 }
+          }
+        },
+        {
+          "id": "FD-003",
+          "name": "Missing submissionId",
+          "input": {},
+          "expectedStatus": 400
+        }
+      ]
+    },
+    "pricingEngine": {
+      "endpoint": "/api/pricing-engine",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "PE-001",
+          "name": "Standard pricing calculation",
+          "input": { "submissionId": "SUB-2024-001", "riskScore": 72, "coverageAmount": 5000000 },
+          "expectedStatus": 200,
+          "expectedFields": ["submissionId", "basePremium", "adjustedPremium", "adjustments", "calculatedAt"],
+          "validations": {
+            "basePremium": { "type": "number", "min": 0 },
+            "adjustedPremium": { "type": "number", "min": 0 },
+            "adjustments": { "type": "array", "minLength": 1 }
+          }
+        },
+        {
+          "id": "PE-002",
+          "name": "Pricing with high risk score",
+          "input": { "submissionId": "SUB-2024-002", "riskScore": 35 },
+          "expectedStatus": 200,
+          "validations": {
+            "adjustedPremium": { "type": "number", "min": 0 }
+          }
+        },
+        {
+          "id": "PE-003",
+          "name": "Missing submissionId",
+          "input": { "riskScore": 50 },
+          "expectedStatus": 400
+        }
+      ]
+    },
+    "reinsurance": {
+      "endpoint": "/api/reinsurance",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "RE-001",
+          "name": "High coverage - reinsurance required",
+          "input": { "submissionId": "SUB-2024-005" },
+          "expectedStatus": 200,
+          "expectedFields": ["submissionId", "required", "treaties", "totalCeded", "netRetention", "evaluatedAt"],
+          "validations": {
+            "required": { "type": "boolean" },
+            "totalCeded": { "type": "number", "min": 0 },
+            "netRetention": { "type": "number", "min": 0 }
+          }
+        },
+        {
+          "id": "RE-002",
+          "name": "Low coverage - reinsurance evaluation",
+          "input": { "submissionId": "SUB-2024-007" },
+          "expectedStatus": 200,
+          "validations": {
+            "required": { "type": "boolean" }
+          }
+        },
+        {
+          "id": "RE-003",
+          "name": "Missing submissionId",
+          "input": {},
+          "expectedStatus": 400
+        }
+      ]
+    },
+    "claimsHistory": {
+      "endpoint": "/api/claims-history",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "CH-001",
+          "name": "Retrieve claims history",
+          "input": { "submissionId": "SUB-2024-001" },
+          "expectedStatus": 200,
+          "expectedFields": ["submissionId", "totalClaims", "totalPaid", "openClaims", "claims", "retrievedAt"],
+          "validations": {
+            "totalClaims": { "type": "number", "min": 0 },
+            "totalPaid": { "type": "number", "min": 0 },
+            "openClaims": { "type": "number", "min": 0 },
+            "claims": { "type": "array" }
+          }
+        },
+        {
+          "id": "CH-002",
+          "name": "Claims for construction company",
+          "input": { "submissionId": "SUB-2024-002" },
+          "expectedStatus": 200,
+          "validations": {
+            "totalClaims": { "type": "number", "min": 0 }
+          }
+        },
+        {
+          "id": "CH-003",
+          "name": "Missing submissionId",
+          "input": {},
+          "expectedStatus": 400
+        }
+      ]
+    },
+    "geocoding": {
+      "endpoint": "/api/geocoding",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "GEO-001",
+          "name": "Geocode Texas address",
+          "input": { "submissionId": "SUB-2024-001", "state": "TX" },
+          "expectedStatus": 200,
+          "expectedFields": ["submissionId", "lat", "lng", "riskZone", "naturalDisasterRisk", "floodZone", "earthquakeZone", "geocodedAt"],
+          "validations": {
+            "lat": { "type": "number", "min": -90, "max": 90 },
+            "lng": { "type": "number", "min": -180, "max": 180 },
+            "naturalDisasterRisk": { "type": "string", "oneOf": ["low", "medium", "high"] },
+            "floodZone": { "type": "boolean" },
+            "earthquakeZone": { "type": "boolean" }
+          }
+        },
+        {
+          "id": "GEO-002",
+          "name": "Geocode California address",
+          "input": { "submissionId": "SUB-2024-003", "state": "CA" },
+          "expectedStatus": 200,
+          "validations": {
+            "naturalDisasterRisk": { "type": "string", "oneOf": ["low", "medium", "high"] }
+          }
+        },
+        {
+          "id": "GEO-003",
+          "name": "Missing submissionId",
+          "input": { "state": "TX" },
+          "expectedStatus": 400
+        }
+      ]
+    },
+    "notifications": {
+      "endpoint": "/api/notifications",
+      "method": "POST",
+      "testCases": [
+        {
+          "id": "NTF-001",
+          "name": "Create info notification",
+          "input": { "type": "info", "title": "Test Notification", "message": "This is a test notification", "submissionId": "SUB-2024-001" },
+          "expectedStatus": 201,
+          "expectedFields": ["id", "type", "title", "message", "read", "createdAt"],
+          "validations": {
+            "type": { "type": "string", "equals": "info" },
+            "read": { "type": "boolean", "equals": false }
+          }
+        },
+        {
+          "id": "NTF-002",
+          "name": "Create warning notification",
+          "input": { "type": "warning", "title": "Risk Alert", "message": "High risk submission detected" },
+          "expectedStatus": 201,
+          "validations": {
+            "type": { "type": "string", "equals": "warning" }
+          }
+        },
+        {
+          "id": "NTF-003",
+          "name": "Missing required fields",
+          "input": { "type": "info" },
+          "expectedStatus": 400
+        }
+      ]
+    }
+  },
+  "integrationTests": {
+    "endToEndWorkflow": [
+      {
+        "id": "E2E-001",
+        "name": "Complete underwriting workflow",
+        "steps": [
+          { "api": "riskScoring", "testCase": "RS-001" },
+          { "api": "creditCheck", "testCase": "CC-001" },
+          { "api": "compliance", "testCase": "CMP-001" },
+          { "api": "fraudDetection", "testCase": "FD-001" },
+          { "api": "pricingEngine", "testCase": "PE-001" },
+          { "api": "claimsHistory", "testCase": "CH-001" },
+          { "api": "geocoding", "testCase": "GEO-001" },
+          { "api": "reinsurance", "testCase": "RE-001" },
+          { "api": "documentProcessing", "testCase": "DP-001" },
+          { "api": "notifications", "testCase": "NTF-001" }
+        ]
+      }
+    ]
+  }
+}
