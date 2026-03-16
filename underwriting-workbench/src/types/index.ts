@@ -196,3 +196,202 @@ export interface User {
   role: "underwriter" | "assistant" | "manager";
   email: string;
 }
+
+// Claims Management types
+export interface ClaimRecord {
+  id: string;
+  claimNumber: string;
+  policyId: string;
+  policyHolder: string;
+  type: "property_damage" | "bodily_injury" | "professional_error" | "cyber_breach" | "workers_comp" | "product_liability" | "environmental";
+  status: "reported" | "under_investigation" | "approved" | "denied" | "settled" | "closed" | "reopened";
+  priority: "low" | "medium" | "high" | "critical";
+  dateReported: string;
+  dateOfLoss: string;
+  reserveAmount: number;
+  paidAmount: number;
+  claimantName: string;
+  claimantContact: string;
+  adjuster: string;
+  description: string;
+  location: string;
+  documents: Document[];
+  timeline: ClaimTimelineEvent[];
+}
+
+export interface ClaimTimelineEvent {
+  id: string;
+  date: string;
+  action: string;
+  actor: string;
+  details: string;
+}
+
+export interface ClaimsSummary {
+  totalClaims: number;
+  openClaims: number;
+  underInvestigation: number;
+  settledThisMonth: number;
+  totalReserves: number;
+  totalPaid: number;
+  avgSettlementTime: number;
+  claimsByType: { type: string; count: number }[];
+}
+
+// Policy Queue types
+export interface PolicyQueueItem {
+  id: string;
+  submissionId: string;
+  policyNumber: string;
+  applicantName: string;
+  policyType: Submission["policyType"];
+  coverageAmount: number;
+  premium: number;
+  queueStatus: "pending_review" | "in_progress" | "pending_approval" | "pending_documents" | "escalated" | "ready_to_bind";
+  priority: "low" | "medium" | "high" | "urgent";
+  assignedTo: string;
+  enteredQueueAt: string;
+  slaDeadline: string;
+  slaBreached: boolean;
+  completionPercentage: number;
+  requiredActions: PolicyAction[];
+  notes: string;
+}
+
+export interface PolicyAction {
+  id: string;
+  action: string;
+  status: "pending" | "completed" | "skipped";
+  assignedTo: string;
+  dueDate: string;
+}
+
+export interface PolicyQueueSummary {
+  totalInQueue: number;
+  pendingReview: number;
+  inProgress: number;
+  escalated: number;
+  slaBreached: number;
+  avgTimeInQueue: number;
+  readyToBind: number;
+}
+
+// Reinsurance Management types
+export interface ReinsuranceTreatyRecord {
+  id: string;
+  name: string;
+  type: "quota_share" | "excess_of_loss" | "surplus" | "facultative" | "catastrophe";
+  status: "active" | "expired" | "pending_renewal" | "terminated";
+  reinsurer: string;
+  effectiveDate: string;
+  expirationDate: string;
+  limit: number;
+  retention: number;
+  cededPercentage: number;
+  premium: number;
+  commissionRate: number;
+  linesOfBusiness: string[];
+  capacityUsed: number;
+  capacityTotal: number;
+}
+
+export interface ReinsuranceSummary {
+  activeTreaties: number;
+  totalCapacity: number;
+  usedCapacity: number;
+  totalCededPremium: number;
+  pendingRenewals: number;
+  expiringIn30Days: number;
+}
+
+// Fraud Detection Management types
+export interface FraudCase {
+  id: string;
+  caseNumber: string;
+  submissionId: string;
+  applicantName: string;
+  riskLevel: "low" | "medium" | "high" | "critical";
+  score: number;
+  status: "new" | "under_review" | "investigating" | "confirmed_fraud" | "cleared" | "referred_to_siu";
+  detectedAt: string;
+  assignedTo: string;
+  indicators: FraudIndicator[];
+  estimatedExposure: number;
+  notes: string;
+  relatedCases: string[];
+}
+
+export interface FraudSummary {
+  totalAlerts: number;
+  highRiskAlerts: number;
+  underInvestigation: number;
+  confirmedFraud: number;
+  cleared: number;
+  totalExposure: number;
+  avgDetectionScore: number;
+  alertsByType: { type: string; count: number }[];
+}
+
+// Customer 360 types
+export interface Customer {
+  id: string;
+  name: string;
+  type: "individual" | "business";
+  industry: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+  zip: string;
+  since: string;
+  segment: "standard" | "preferred" | "vip" | "high_risk";
+  relationshipManager: string;
+  overallRiskScore: number;
+  creditScore: number;
+  lifetimeValue: number;
+  policies: CustomerPolicy[];
+  claims: CustomerClaim[];
+  interactions: CustomerInteraction[];
+  riskProfile: CustomerRiskProfile;
+}
+
+export interface CustomerPolicy {
+  id: string;
+  policyNumber: string;
+  type: string;
+  status: "active" | "expired" | "cancelled" | "pending";
+  effectiveDate: string;
+  expirationDate: string;
+  premium: number;
+  coverageAmount: number;
+}
+
+export interface CustomerClaim {
+  id: string;
+  claimNumber: string;
+  policyId: string;
+  type: string;
+  amount: number;
+  status: "open" | "closed" | "pending";
+  date: string;
+}
+
+export interface CustomerInteraction {
+  id: string;
+  date: string;
+  type: "call" | "email" | "meeting" | "document" | "system";
+  subject: string;
+  summary: string;
+  agent: string;
+}
+
+export interface CustomerRiskProfile {
+  overallScore: number;
+  financialStability: number;
+  claimsHistory: number;
+  complianceRecord: number;
+  paymentHistory: number;
+  industryRisk: number;
+  trend: "improving" | "stable" | "declining";
+}

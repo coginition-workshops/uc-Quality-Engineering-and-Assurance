@@ -3,6 +3,13 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Submission, StreamEvent } from "@/types";
 import { mockSubmissions, mockNotifications, mockMetrics } from "@/lib/mock-data";
+import {
+  mockClaims, mockClaimsSummary,
+  mockPolicyQueue, mockPolicyQueueSummary,
+  mockReinsuranceTreaties, mockReinsuranceSummary,
+  mockFraudCases, mockFraudSummary,
+  mockCustomers,
+} from "@/lib/mock-data-extended";
 import Sidebar from "@/components/Sidebar";
 import Header from "@/components/Header";
 import DashboardView from "@/components/DashboardView";
@@ -13,6 +20,11 @@ import AnalyticsView from "@/components/AnalyticsView";
 import TeamView from "@/components/TeamView";
 import NotificationsView from "@/components/NotificationsView";
 import SettingsView from "@/components/SettingsView";
+import ClaimsManagementView from "@/components/ClaimsManagementView";
+import PolicyQueueView from "@/components/PolicyQueueView";
+import ReinsuranceView from "@/components/ReinsuranceView";
+import FraudDetectionView from "@/components/FraudDetectionView";
+import Customer360View from "@/components/Customer360View";
 
 export default function Home() {
   const [activeView, setActiveView] = useState("dashboard");
@@ -73,6 +85,11 @@ export default function Home() {
       case "submissions": return <SubmissionsView submissions={mockSubmissions} onSelectSubmission={handleSelectSubmission} searchQuery={searchQuery} />;
       case "risk-assessment": return <SubmissionsView submissions={mockSubmissions.filter((s) => s.riskScore !== undefined)} onSelectSubmission={handleSelectSubmission} searchQuery={searchQuery} />;
       case "compliance": return <SubmissionsView submissions={mockSubmissions.filter((s) => s.complianceStatus !== undefined)} onSelectSubmission={handleSelectSubmission} searchQuery={searchQuery} />;
+      case "claims": return <ClaimsManagementView claims={mockClaims} summary={mockClaimsSummary} />;
+      case "policy-queue": return <PolicyQueueView queue={mockPolicyQueue} summary={mockPolicyQueueSummary} />;
+      case "reinsurance": return <ReinsuranceView treaties={mockReinsuranceTreaties} summary={mockReinsuranceSummary} />;
+      case "fraud-detection": return <FraudDetectionView cases={mockFraudCases} summary={mockFraudSummary} />;
+      case "customer-360": return <Customer360View customers={mockCustomers} />;
       case "pricing": return <SubmissionsView submissions={mockSubmissions} onSelectSubmission={handleSelectSubmission} searchQuery={searchQuery} />;
       case "event-stream": return <EventStreamView events={events} streamConnected={streamConnected} onToggleStream={handleToggleStream} onClearEvents={handleClearEvents} />;
       case "analytics": return <AnalyticsView submissions={mockSubmissions} />;

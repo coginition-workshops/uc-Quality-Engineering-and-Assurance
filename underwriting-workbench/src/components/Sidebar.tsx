@@ -14,6 +14,11 @@ import {
   Activity,
   Users,
   BarChart3,
+  FileWarning,
+  ListChecks,
+  Repeat2,
+  ShieldAlert,
+  UserCircle,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -25,9 +30,14 @@ interface SidebarProps {
 const menuItems = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "submissions", label: "Submissions", icon: FileText },
+  { id: "policy-queue", label: "Policy Queue", icon: ListChecks },
+  { id: "claims", label: "Claims", icon: FileWarning },
   { id: "risk-assessment", label: "Risk Assessment", icon: Shield },
+  { id: "fraud-detection", label: "Fraud Detection", icon: ShieldAlert },
   { id: "compliance", label: "Compliance", icon: AlertTriangle },
+  { id: "reinsurance", label: "Reinsurance", icon: Repeat2 },
   { id: "pricing", label: "Pricing", icon: DollarSign },
+  { id: "customer-360", label: "Customer 360", icon: UserCircle },
   { id: "event-stream", label: "Event Stream", icon: Activity },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "team", label: "Team", icon: Users },
