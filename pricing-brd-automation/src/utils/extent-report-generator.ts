@@ -6,21 +6,43 @@ import * as path from 'path';
  * Transforms Playwright JSON results into a styled HTML Extent Report.
  */
 
-interface TestResult {
+/** Flattened test result used for rendering */
+interface FlatTestResult {
   title: string;
+  status: string;
+  duration: number;
+  errors: Array<{ message: string }>;
+}
+
+/** Matches Playwright JSON reporter result entry */
+interface PlaywrightResultEntry {
   status: string;
   duration: number;
   errors?: Array<{ message: string }>;
 }
 
-interface TestSuite {
+/** Matches Playwright JSON reporter test entry */
+interface PlaywrightTestEntry {
+  status: string;
+  results: PlaywrightResultEntry[];
+}
+
+/** Matches Playwright JSON reporter spec entry */
+interface PlaywrightSpec {
   title: string;
-  specs: TestResult[];
-  suites?: TestSuite[];
+  ok: boolean;
+  tests: PlaywrightTestEntry[];
+}
+
+/** Matches Playwright JSON reporter suite structure */
+interface PlaywrightSuite {
+  title: string;
+  specs: PlaywrightSpec[];
+  suites?: PlaywrightSuite[];
 }
 
 interface PlaywrightReport {
-  suites: TestSuite[];
+  suites: PlaywrightSuite[];
   stats: {
     startTime: string;
     duration: number;
@@ -45,12 +67,27 @@ function getStatusBadge(status: string): string {
   return `<span style="background:${color};color:#fff;padding:2px 8px;border-radius:4px;font-size:12px;">${status.toUpperCase()}</span>`;
 }
 
-function flattenSuites(suites: TestSuite[], parentTitle = ''): Array<{ suite: string; test: TestResult }> {
-  const results: Array<{ suite: string; test: TestResult }> = [];
+function flattenSuites(suites: PlaywrightSuite[], parentTitle = ''): Array<{ suite: string; test: FlatTestResult }> {
+  const results: Array<{ suite: string; test: FlatTestResult }> = [];
   for (const suite of suites) {
     const fullTitle = parentTitle ? `${parentTitle} > ${suite.title}` : suite.title;
     for (const spec of suite.specs) {
-      results.push({ suite: fullTitle, test: spec });
+      for (const testEntry of spec.tests) {
+        // Use the last result (accounts for retries)
+        const lastResult = testEntry.results[testEntry.results.length - 1];
+        const status = lastResult?.status ?? testEntry.status;
+        const duration = lastResult?.duration ?? 0;
+        const errors = lastResult?.errors ?? [];
+        results.push({
+          suite: fullTitle,
+          test: {
+            title: spec.title,
+            status,
+            duration,
+            errors,
+          },
+        });
+      }
     }
     if (suite.suites) {
       results.push(...flattenSuites(suite.suites, fullTitle));
@@ -72,8 +109,8 @@ function generateExtentHtml(report: PlaywrightReport): string {
       (t, idx) => `
     <tr>
       <td>${idx + 1}</td>
-      <td>${t.suite}</td>
-      <td>${t.test.title}</td>
+      <td>${escapeHtml(t.suite)}</td>
+      <td>${escapeHtml(t.test.title)}</td>
       <td>${getStatusBadge(t.test.status)}</td>
       <td>${(t.test.duration / 1000).toFixed(2)}s</td>
       <td>${t.test.errors?.map((e) => `<pre style="color:red;font-size:11px;max-height:100px;overflow:auto;">${escapeHtml(e.message)}</pre>`).join('') || '-'}</td>
