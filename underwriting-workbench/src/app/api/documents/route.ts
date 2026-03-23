@@ -32,13 +32,13 @@ export async function POST(request: NextRequest) {
     body.name?.includes('Inspection') ? 'Inspection Report' : 'General Document';
 
   const newDoc = {
+    ...body,
     id: `DOC-${String(Math.floor(Math.random() * 10000)).padStart(3, '0')}`,
     status: 'pending_review' as const,
     uploadedAt: new Date().toISOString(),
     aiClassification,
     aiConfidence: 0.85 + Math.random() * 0.1,
     category: categories[Math.floor(Math.random() * categories.length)],
-    ...body,
   };
 
   return NextResponse.json({

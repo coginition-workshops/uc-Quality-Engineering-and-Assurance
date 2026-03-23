@@ -34,12 +34,12 @@ export async function POST(request: NextRequest) {
   await new Promise(resolve => setTimeout(resolve, 300));
 
   const notification = {
+    ...body,
     id: `NOT-${String(Math.floor(Math.random() * 10000)).padStart(3, '0')}`,
     read: false,
     createdAt: new Date().toISOString(),
     channels: body.channels || ['in_app'],
     priority: body.priority || 'normal',
-    ...body,
   };
 
   return NextResponse.json({

@@ -25,12 +25,12 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const body = await request.json();
   const newClaim = {
+    ...body,
     id: `CLM-${String(Math.floor(Math.random() * 10000)).padStart(3, '0')}`,
     claimNumber: `CL-2026-${String(Math.floor(Math.random() * 10000)).padStart(5, '0')}`,
     status: 'open' as const,
     filedDate: new Date().toISOString().split('T')[0],
     reserveAmount: (body.amount || 0) * 1.5,
-    ...body,
   };
 
   return NextResponse.json({

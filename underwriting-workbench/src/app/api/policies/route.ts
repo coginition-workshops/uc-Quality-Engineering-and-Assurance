@@ -28,13 +28,13 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const body = await request.json();
   const newPolicy = {
+    ...body,
     id: `POL-${String(mockPolicies.length + 1).padStart(3, '0')}`,
     policyNumber: `${body.type?.substring(0, 2).toUpperCase() || 'XX'}-2026-${String(Math.floor(Math.random() * 10000)).padStart(5, '0')}`,
     status: 'submitted' as const,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     priority: 'medium' as const,
-    ...body,
   };
 
   return NextResponse.json({
