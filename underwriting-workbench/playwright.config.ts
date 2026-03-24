@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import path from 'path';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -7,8 +8,19 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: [
-    ['html', { outputFolder: 'playwright-report' }],
     ['list'],
+    ['html', { outputFolder: 'playwright-report' }],
+    ['allure-playwright', {
+      outputFolder: 'allure-results',
+      suiteTitle: true,
+      detail: true,
+      environmentInfo: {
+        Framework: 'Playwright',
+        Application: 'Underwriting Workbench',
+        'Node Version': process.version,
+        OS: process.platform,
+      },
+    }],
   ],
   use: {
     baseURL: 'http://localhost:3000',
