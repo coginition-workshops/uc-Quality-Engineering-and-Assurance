@@ -1,19 +1,14 @@
 /**
- * AI-Generated E2E Regression Tests - Claims Panel
- * Playwright tests for claims management UI functionality
- *
- * Test Coverage:
- * - Claims overview with KPI cards (4 scenarios)
- * - Claims table display and data (4 scenarios)
- * - Claims detail cards (3 scenarios)
- * Total: 11 UI regression scenarios
+ * Functional Test Cases: Claims
+ * Maps to Excel Test IDs: UI-053 through UI-060
+ * Total: 8 test cases
  */
 
 import { test, expect } from '@playwright/test';
 
 const claimsTableHeaders = ['Claim #', 'Policy', 'Claimant', 'Type', 'Status', 'Amount', 'Reserve', 'Filed', 'Adjuster'];
 
-test.describe('Claims Panel', () => {
+test.describe('Claims Panel (UI-053 to UI-060)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -21,80 +16,60 @@ test.describe('Claims Panel', () => {
     await page.waitForSelector('text=Claims Overview');
   });
 
-  test('TC-CLM-001: displays Claims Overview heading', async ({ page }) => {
+  test('UI-053: Verify Claims Overview heading displays', async ({ page }) => {
     await expect(page.locator('text=Claims Overview')).toBeVisible();
   });
 
-  test('TC-CLM-002: shows 4 KPI summary cards', async ({ page }) => {
-    await expect(page.locator('text=Total Claims')).toBeVisible();
-    await expect(page.locator('text=Total Amount')).toBeVisible();
-    await expect(page.locator('text=Total Reserve')).toBeVisible();
-    await expect(page.locator('text=In Litigation').first()).toBeVisible();
+  test('UI-054: Verify 4 KPI summary cards - Total Claims, Amount, Reserve, Litigation', async ({ page }) => {
+    await expect(page.locator('p.text-xs:has-text("Total Claims")')).toBeVisible();
+    await expect(page.locator('p.text-xs:has-text("Total Amount")')).toBeVisible();
+    await expect(page.locator('p.text-xs:has-text("Total Reserve")')).toBeVisible();
+    await expect(page.locator('p.text-xs:has-text("In Litigation")')).toBeVisible();
   });
 
-  test('TC-CLM-003: KPI values are non-negative', async ({ page }) => {
-    const kpiValues = page.locator('.grid.grid-cols-4 p.text-2xl');
-    const count = await kpiValues.count();
-    expect(count).toBe(4);
-    for (let i = 0; i < count; i++) {
-      const text = await kpiValues.nth(i).textContent();
-      expect(text).toBeTruthy();
-    }
-  });
-
-  test('TC-CLM-004: Total Amount shows currency format', async ({ page }) => {
-    const totalAmount = page.locator('.bg-yellow-50 p.text-2xl');
+  test('UI-055: Verify Total Amount shows currency format with $', async ({ page }) => {
+    // Total Amount is in bg-amber-50 card, value is p.text-2xl.font-bold.text-amber-700
+    const totalAmount = page.locator('.bg-amber-50 p.text-2xl.font-bold');
     const text = await totalAmount.textContent();
     expect(text).toMatch(/^\$/);
   });
 
-  test('TC-CLM-005: displays claims table with correct headers', async ({ page }) => {
+  test('UI-056: Verify claims table with all 9 column headers', async ({ page }) => {
     await expect(page.locator('table')).toBeVisible();
     for (const header of claimsTableHeaders) {
       await expect(page.locator(`th:has-text("${header}")`)).toBeVisible();
     }
   });
 
-  test('TC-CLM-006: table contains at least one claim row', async ({ page }) => {
-    const rows = page.locator('tbody tr');
-    expect(await rows.count()).toBeGreaterThan(0);
-  });
-
-  test('TC-CLM-007: claim numbers follow CL-YYYY-NNNNN format', async ({ page }) => {
+  test('UI-057: Verify claim numbers follow CL-YYYY-NNNNN format', async ({ page }) => {
     const claimNumbers = page.locator('td.font-mono.text-blue-600').first();
     const text = await claimNumbers.textContent();
     expect(text).toMatch(/^CL-\d{4}-\d{5}$/);
   });
 
-  test('TC-CLM-008: claim amounts are in currency format', async ({ page }) => {
-    const amounts = page.locator('tbody td.text-right.font-medium');
+  test('UI-058: Verify claim amounts are in currency format', async ({ page }) => {
+    // Amounts are in td.text-right.font-semibold
+    const amounts = page.locator('td.text-right.font-semibold');
     const count = await amounts.count();
     expect(count).toBeGreaterThan(0);
     const text = await amounts.first().textContent();
     expect(text).toMatch(/^\$/);
   });
 
-  test('TC-CLM-009: Claim Details section is visible', async ({ page }) => {
-    await expect(page.locator('text=Claim Details')).toBeVisible();
+  test('UI-059: Verify clicking claim row opens Claim Details with status badges', async ({ page }) => {
+    await page.locator('tbody tr').first().click();
+    await expect(page.locator('h3:has-text("Claim Details")')).toBeVisible();
+    // Selected claim detail shows claim number and status badge
+    const detailPanel = page.locator('.w-80');
+    await expect(detailPanel.locator('span.font-mono.text-blue-600')).toBeVisible();
+    await expect(detailPanel.locator('span.rounded-full')).toBeVisible();
   });
 
-  test('TC-CLM-010: each claim detail card shows status badge', async ({ page }) => {
-    const detailCards = page.locator('.space-y-3 .bg-white.border');
-    const count = await detailCards.count();
-    expect(count).toBeGreaterThan(0);
-    for (let i = 0; i < count; i++) {
-      const badge = detailCards.nth(i).locator('span.rounded-full');
-      await expect(badge).toBeVisible();
-    }
-  });
-
-  test('TC-CLM-011: each claim detail card has description text', async ({ page }) => {
-    const descriptions = page.locator('.space-y-3 .bg-white.border p.text-sm.text-gray-600');
-    const count = await descriptions.count();
-    expect(count).toBeGreaterThan(0);
-    for (let i = 0; i < count; i++) {
-      const text = await descriptions.nth(i).textContent();
-      expect(text!.length).toBeGreaterThan(10);
-    }
+  test('UI-060: Verify claim detail panel shows description text > 10 chars', async ({ page }) => {
+    await page.locator('tbody tr').first().click();
+    const description = page.locator('.w-80 .bg-gray-50 p.text-sm.text-gray-700');
+    await expect(description).toBeVisible();
+    const text = await description.textContent();
+    expect(text!.length).toBeGreaterThan(10);
   });
 });

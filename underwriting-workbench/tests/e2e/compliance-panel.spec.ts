@@ -1,17 +1,12 @@
 /**
- * AI-Generated E2E Regression Tests - Compliance Panel
- * Playwright tests for compliance & regulatory UI functionality
- *
- * Test Coverage:
- * - Compliance overview KPIs (3 scenarios)
- * - Compliance check cards (4 scenarios)
- * - Findings and required actions (3 scenarios)
- * Total: 10 UI regression scenarios
+ * Functional Test Cases: Compliance
+ * Maps to Excel Test IDs: UI-071 through UI-078
+ * Total: 8 test cases
  */
 
 import { test, expect } from '@playwright/test';
 
-test.describe('Compliance Panel', () => {
+test.describe('Compliance Panel (UI-071 to UI-078)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -19,29 +14,31 @@ test.describe('Compliance Panel', () => {
     await page.waitForSelector('text=Compliance & Regulatory');
   });
 
-  test('TC-CMP-001: displays Compliance & Regulatory heading', async ({ page }) => {
+  test('UI-071: Verify Compliance & Regulatory heading displays', async ({ page }) => {
     await expect(page.locator('text=Compliance & Regulatory')).toBeVisible();
   });
 
-  test('TC-CMP-002: shows Overall Compliance Rate percentage', async ({ page }) => {
-    await expect(page.locator('text=Overall Compliance Rate')).toBeVisible();
-    const rateText = page.locator('.text-3xl.font-bold.text-blue-600');
+  test('UI-072: Verify Compliance Rate percentage displayed', async ({ page }) => {
+    // Compliance Rate label exists in the KPI card
+    await expect(page.locator('p.text-xs:has-text("Compliance Rate")')).toBeVisible();
+    // The rate is shown inside the ComplianceRing as a span with "XX%"
+    const rateText = page.locator('span.text-2xl.font-bold');
     const text = await rateText.textContent();
     expect(text).toMatch(/\d+%/);
   });
 
-  test('TC-CMP-003: shows Compliant, Non-Compliant, Pending Review counts', async ({ page }) => {
-    await expect(page.locator('text=Compliant').first()).toBeVisible();
-    await expect(page.locator('text=Non-Compliant').first()).toBeVisible();
-    await expect(page.locator('text=Pending Review').first()).toBeVisible();
+  test('UI-073: Verify Compliant, Non-Compliant, Pending Review counts', async ({ page }) => {
+    await expect(page.locator('p.text-xs:has-text("Compliant")').first()).toBeVisible();
+    await expect(page.locator('p.text-xs:has-text("Non-Compliant")').first()).toBeVisible();
+    await expect(page.locator('p.text-xs:has-text("Pending Review")').first()).toBeVisible();
   });
 
-  test('TC-CMP-004: compliance check cards are displayed', async ({ page }) => {
+  test('UI-074: Verify compliance check cards are displayed', async ({ page }) => {
     const cards = page.locator('.space-y-4 > .bg-white.border');
     expect(await cards.count()).toBeGreaterThan(0);
   });
 
-  test('TC-CMP-005: each card shows regulation name', async ({ page }) => {
+  test('UI-075: Verify each card shows regulation name', async ({ page }) => {
     const regulations = page.locator('.space-y-4 > .bg-white.border h4');
     const count = await regulations.count();
     expect(count).toBeGreaterThan(0);
@@ -51,27 +48,17 @@ test.describe('Compliance Panel', () => {
     }
   });
 
-  test('TC-CMP-006: each card shows jurisdiction and policy info', async ({ page }) => {
+  test('UI-076: Verify each card shows jurisdiction and policy info', async ({ page }) => {
     const jurisdictionText = page.locator('text=/Jurisdiction:/');
     expect(await jurisdictionText.count()).toBeGreaterThan(0);
   });
 
-  test('TC-CMP-007: each card has a status badge', async ({ page }) => {
+  test('UI-077: Verify each card has a status badge', async ({ page }) => {
     const badges = page.locator('.space-y-4 > .bg-white.border span.rounded-full');
     expect(await badges.count()).toBeGreaterThan(0);
   });
 
-  test('TC-CMP-008: findings section shows findings when available', async ({ page }) => {
-    const findingsLabel = page.locator('text=Findings:');
-    expect(await findingsLabel.count()).toBeGreaterThanOrEqual(0);
-  });
-
-  test('TC-CMP-009: required actions section is visible for non-compliant items', async ({ page }) => {
-    const actionsLabel = page.locator('text=Required Actions:');
-    expect(await actionsLabel.count()).toBeGreaterThanOrEqual(0);
-  });
-
-  test('TC-CMP-010: checked timestamp is shown', async ({ page }) => {
+  test('UI-078: Verify checked timestamp is shown on cards', async ({ page }) => {
     const checkedText = page.locator('text=/Checked:/');
     expect(await checkedText.count()).toBeGreaterThan(0);
   });

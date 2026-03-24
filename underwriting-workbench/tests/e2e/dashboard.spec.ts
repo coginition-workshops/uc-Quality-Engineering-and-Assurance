@@ -1,140 +1,108 @@
 /**
- * AI-Generated E2E Regression Tests - Dashboard & Navigation
- * Comprehensive Playwright tests for the Underwriting Workbench single-pane UI
- *
- * Test Coverage:
- * - Dashboard loading and rendering (9 scenarios)
- * - Sidebar navigation - all 12 panels (15 scenarios)
- * - Role switching - Underwriter / Assistant (6 scenarios)
- * - Header elements and event stream indicator (3 scenarios)
- * Total: 33 UI regression scenarios
+ * Functional Test Cases: Dashboard, Sidebar, Header & Role Switching
+ * Maps to Excel Test IDs: UI-001 through UI-030
+ * Total: 30 test cases
  */
 
 import { test, expect } from '@playwright/test';
 
-// ---------------------------------------------------------------------------
-// DATA-DRIVEN: Navigation items expected in the sidebar
-// ---------------------------------------------------------------------------
-const sidebarNavItems = [
-  { label: 'Dashboard', panel: 'dashboard', heading: 'Dashboard Overview' },
-  { label: 'Policy Queue', panel: 'policies', heading: 'Policy Submission Queue' },
-  { label: 'Risk Assessment', panel: 'risk', heading: 'AI Risk Assessment Engine' },
-  { label: 'Claims', panel: 'claims', heading: 'Claims Overview' },
-  { label: 'Documents', panel: 'documents', heading: 'Document Management' },
-  { label: 'Compliance', panel: 'compliance', heading: 'Compliance & Regulatory' },
-  { label: 'Pricing Engine', panel: 'pricing', heading: 'Pricing Engine' },
-  { label: 'Reinsurance', panel: 'reinsurance', heading: 'Reinsurance Treaties' },
-  { label: 'Fraud Detection', panel: 'fraud', heading: 'Fraud Detection' },
-  { label: 'Customer 360', panel: 'customers', heading: 'Customer 360' },
-  { label: 'Event Stream', panel: 'events', heading: 'Event Stream Monitor' },
-  { label: 'Notifications', panel: 'notifications', heading: 'Notifications' },
-];
-
-const expectedStatCards = [
-  { label: 'Total Policies', type: 'number' },
-  { label: 'Pending Review', type: 'number' },
-  { label: 'Approved Today', type: 'number' },
-  { label: 'Declined Today', type: 'number' },
-  { label: 'Total Premium', type: 'currency' },
-  { label: 'Avg Risk Score', type: 'number' },
-  { label: 'Open Claims', type: 'number' },
-  { label: 'Compliance Rate', type: 'percentage' },
-  { label: 'Fraud Alerts', type: 'number' },
-  { label: 'Events Processed', type: 'number' },
-];
-
-const expectedActivityItems = [
-  'New policy submission from Foster Real Estate Group',
-  'Risk assessment completed for TechVentures Inc',
-  'Fraud alert: Critical watchlist match for Sunrise Hospitality',
-  'Compliance deadline approaching for Chang & Associates',
-  'Water damage claim filed by Mitchell Construction',
-];
-
-const expectedStatusDistribution = [
-  'Under Review', 'Approved', 'Submitted', 'Referred', 'Declined', 'Pending Info',
-];
-
-// ===========================================================================
-// TEST SUITE: Dashboard - Single Pane Experience
-// ===========================================================================
-test.describe('Dashboard - Single Pane Experience', () => {
+test.describe('Dashboard - KPI & Layout (UI-001 to UI-015)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
   });
 
-  test('TC-DASH-001: loads dashboard with all key structural elements', async ({ page }) => {
-    await expect(page.locator('text=UW Workbench')).toBeVisible();
-    await expect(page.locator('text=Underwriting Platform')).toBeVisible();
-    await expect(page.locator('text=Sarah Chen')).toBeVisible();
-    await expect(page.locator('text=Event Stream: Connected')).toBeVisible();
-    await expect(page.locator('text=Dashboard Overview')).toBeVisible();
+  test('UI-001: Verify Total Policies KPI card displays count > 0', async ({ page }) => {
+    const label = page.locator('p.text-xs:has-text("Total Policies")').first();
+    await expect(label).toBeVisible();
+    const card = label.locator('xpath=ancestor::div[contains(@class,"rounded-xl")]');
+    const value = card.locator('p.text-2xl');
+    const text = await value.textContent();
+    expect(text).toBeTruthy();
+    expect(Number(text!.replace(/,/g, ''))).toBeGreaterThan(0);
   });
 
-  test('TC-DASH-002: displays all 12 navigation items in sidebar', async ({ page }) => {
-    for (const item of sidebarNavItems) {
-      await expect(page.locator(`button:has-text("${item.label}")`).first()).toBeVisible();
-    }
+  test('UI-002: Verify Pending Review KPI card displays value', async ({ page }) => {
+    const label = page.locator('p.text-xs:has-text("Pending Review")').first();
+    await expect(label).toBeVisible();
+    const card = label.locator('xpath=ancestor::div[contains(@class,"rounded-xl")]');
+    const value = card.locator('p.text-2xl');
+    const text = await value.textContent();
+    expect(text).toBeTruthy();
   });
 
-  test('TC-DASH-003: sidebar shows badge counts for fraud and notifications', async ({ page }) => {
-    const fraudButton = page.locator('button:has-text("Fraud Detection")');
-    await expect(fraudButton).toBeVisible();
-    await expect(fraudButton.locator('span.rounded-full')).toContainText('3');
-    const notifButton = page.locator('button:has-text("Notifications")');
-    await expect(notifButton).toBeVisible();
-    await expect(notifButton.locator('span.rounded-full')).toContainText('4');
+  test('UI-003: Verify Total Premium KPI card with $ currency formatting', async ({ page }) => {
+    const label = page.locator('p.text-xs:has-text("Total Premium")').first();
+    await expect(label).toBeVisible();
+    const card = label.locator('xpath=ancestor::div[contains(@class,"rounded-xl")]');
+    const value = card.locator('p.text-2xl');
+    const text = await value.textContent();
+    expect(text).toMatch(/^\$/);
   });
 
-  test('TC-DASH-004: displays all 10 KPI stat cards with valid data', async ({ page }) => {
-    await page.waitForSelector('text=Total Policies');
-    for (const card of expectedStatCards) {
-      const cardLocator = page.locator(`text=${card.label}`).first();
-      await expect(cardLocator).toBeVisible();
-      const parent = cardLocator.locator('..');
-      const valueText = await parent.locator('p.text-2xl').textContent();
-      expect(valueText).toBeTruthy();
-      if (card.type === 'currency') expect(valueText).toMatch(/^\$/);
-      else if (card.type === 'percentage') expect(valueText).toMatch(/%$/);
-    }
+  test('UI-004: Verify Avg Risk Score KPI card with numeric value >= 0', async ({ page }) => {
+    const label = page.locator('p.text-xs:has-text("Avg Risk Score")').first();
+    await expect(label).toBeVisible();
+    const card = label.locator('xpath=ancestor::div[contains(@class,"rounded-xl")]');
+    const value = card.locator('p.text-2xl');
+    const text = await value.textContent();
+    expect(text).toBeTruthy();
+    expect(Number(text!.replace(/,/g, ''))).toBeGreaterThanOrEqual(0);
   });
 
-  test('TC-DASH-005: KPI card values are non-negative numbers', async ({ page }) => {
-    await page.waitForSelector('text=Total Policies');
-    const valueElements = page.locator('.grid .rounded-lg p.text-2xl');
-    const count = await valueElements.count();
-    expect(count).toBe(10);
-    for (let i = 0; i < count; i++) {
-      const text = await valueElements.nth(i).textContent();
-      expect(text).toBeTruthy();
-      const numericPart = text!.replace(/[$,%,]/g, '').trim();
-      expect(Number(numericPart)).toBeGreaterThanOrEqual(0);
-    }
+  test('UI-005: Verify Compliance Rate KPI with percentage format', async ({ page }) => {
+    const label = page.locator('p.text-xs:has-text("Compliance Rate")').first();
+    await expect(label).toBeVisible();
+    const card = label.locator('xpath=ancestor::div[contains(@class,"rounded-xl")]');
+    const value = card.locator('p.text-2xl');
+    const text = await value.textContent();
+    expect(text).toMatch(/%$/);
   });
 
-  test('TC-DASH-006: shows Recent Activity section with 5 entries', async ({ page }) => {
+  test('UI-006: Verify Fraud Alerts KPI card displays count', async ({ page }) => {
+    const label = page.locator('p.text-xs:has-text("Fraud Alerts")').first();
+    await expect(label).toBeVisible();
+    const card = label.locator('xpath=ancestor::div[contains(@class,"rounded-xl")]');
+    const value = card.locator('p.text-2xl');
+    const text = await value.textContent();
+    expect(text).toBeTruthy();
+  });
+
+  test('UI-007: Verify Recent Activity feed with chronological entries', async ({ page }) => {
     await expect(page.locator('text=Recent Activity')).toBeVisible();
-    for (const activity of expectedActivityItems) {
+    const activities = [
+      'New policy submission from Foster Real Estate Group',
+      'Risk assessment completed for TechVentures Inc',
+      'Fraud alert: Critical watchlist match for Sunrise Hospitality',
+    ];
+    for (const activity of activities) {
       await expect(page.locator(`text=${activity}`).first()).toBeVisible();
     }
   });
 
-  test('TC-DASH-007: shows Policy Status Distribution with all statuses', async ({ page }) => {
+  test('UI-008: Verify Policy Status Distribution with statuses', async ({ page }) => {
     await expect(page.locator('text=Policy Status Distribution')).toBeVisible();
-    for (const status of expectedStatusDistribution) {
+    const statuses = ['Under Review', 'Approved', 'Submitted', 'Referred', 'Declined', 'Pending Info'];
+    for (const status of statuses) {
       await expect(page.locator(`text=${status}`).first()).toBeVisible();
     }
   });
 
-  test('TC-DASH-008: activity timestamps are visible', async ({ page }) => {
-    const timeLabels = ['2 min ago', '15 min ago', '1 hr ago', '2 hrs ago', '3 hrs ago'];
-    for (const t of timeLabels) {
-      await expect(page.locator(`text=${t}`).first()).toBeVisible();
+  test('UI-009: Verify Compliance Health ring chart with segments', async ({ page }) => {
+    await expect(page.locator('text=Compliance Health')).toBeVisible();
+    await expect(page.locator('text=Compliant').first()).toBeVisible();
+    await expect(page.locator('text=Non-Compliant').first()).toBeVisible();
+  });
+
+  test('UI-010: Verify Quick Action buttons render', async ({ page }) => {
+    const quickActions = ['New Policy', 'Run Assessment', 'Generate Report', 'Compliance Check'];
+    for (const action of quickActions) {
+      await expect(page.locator(`button:has-text("${action}")`).first()).toBeVisible();
     }
   });
 
-  test('TC-DASH-009: dashboard shows loading skeleton before data arrives', async ({ page }) => {
+  test('UI-011: Verify loading state with skeleton placeholders', async ({ page }) => {
+    // Loading state shows animate-pulse divs
     await page.route('/api/policies', async (route) => {
       await new Promise(r => setTimeout(r, 2000));
       await route.continue();
@@ -144,36 +112,58 @@ test.describe('Dashboard - Single Pane Experience', () => {
     const count = await skeleton.count();
     expect(count).toBeGreaterThanOrEqual(0);
   });
+
+  test('UI-012: Verify Live data badge on Dashboard', async ({ page }) => {
+    await expect(page.locator('text=Live data')).toBeVisible();
+  });
+
+  test('UI-013: Verify Events Processed KPI displays value', async ({ page }) => {
+    const label = page.locator('p.text-xs:has-text("Events Processed")').first();
+    await expect(label).toBeVisible();
+    const card = label.locator('xpath=ancestor::div[contains(@class,"rounded-xl")]');
+    const value = card.locator('p.text-2xl');
+    const text = await value.textContent();
+    expect(text).toBeTruthy();
+  });
+
+  test('UI-014: Verify Open Claims KPI card displays value', async ({ page }) => {
+    const label = page.locator('p.text-xs:has-text("Open Claims")').first();
+    await expect(label).toBeVisible();
+    const card = label.locator('xpath=ancestor::div[contains(@class,"rounded-xl")]');
+    const value = card.locator('p.text-2xl');
+    const text = await value.textContent();
+    expect(text).toBeTruthy();
+  });
+
+  test('UI-015: Verify Dashboard grid layout with 10 KPI cards all non-negative', async ({ page }) => {
+    // Dashboard uses grid grid-cols-2 lg:grid-cols-5 with rounded-xl cards
+    const kpiValues = page.locator('.grid.grid-cols-2 p.text-2xl');
+    const count = await kpiValues.count();
+    expect(count).toBe(10);
+    for (let i = 0; i < count; i++) {
+      const text = await kpiValues.nth(i).textContent();
+      expect(text).toBeTruthy();
+      const numericPart = text!.replace(/[$,%,]/g, '').trim();
+      expect(Number(numericPart)).toBeGreaterThanOrEqual(0);
+    }
+  });
 });
 
-// ===========================================================================
-// TEST SUITE: Navigation - Panel Switching (Data-Driven)
-// ===========================================================================
-test.describe('Navigation - Panel Switching', () => {
+test.describe('Sidebar Navigation (UI-016 to UI-022)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
   });
 
-  for (const nav of sidebarNavItems) {
-    test(`TC-NAV-${String(sidebarNavItems.indexOf(nav) + 1).padStart(3, '0')}: navigates to ${nav.label} panel`, async ({ page }) => {
-      await page.click(`button:has-text("${nav.label}")`);
-      await page.waitForTimeout(1000);
-      if (nav.panel === 'pricing') {
-        await expect(page.locator('h2:has-text("Pricing Engine")')).toBeVisible();
-      } else if (nav.panel === 'fraud') {
-        await expect(page.locator('h2:has-text("Fraud Detection")')).toBeVisible();
-      } else if (nav.panel === 'customers') {
-        await expect(page.locator('h2:has-text("Customer 360")')).toBeVisible();
-      } else if (nav.panel === 'notifications') {
-        await expect(page.locator('h2:has-text("Notifications")')).toBeVisible();
-      } else {
-        await expect(page.locator(`text=${nav.heading}`).first()).toBeVisible();
-      }
-    });
-  }
+  test('UI-016: Verify all 11 navigation items present', async ({ page }) => {
+    const navItems = ['Dashboard', 'Policy Queue', 'Risk Assessment', 'Claims', 'Documents',
+      'Compliance', 'Pricing Engine', 'Reinsurance', 'Fraud Detection', 'Customer 360', 'Event Stream'];
+    for (const item of navItems) {
+      await expect(page.locator(`button:has-text("${item}")`).first()).toBeVisible();
+    }
+  });
 
-  test('TC-NAV-013: active panel is visually highlighted in sidebar', async ({ page }) => {
+  test('UI-017: Verify active panel highlighting with blue background', async ({ page }) => {
     const dashboardBtn = page.locator('button:has-text("Dashboard")').first();
     await expect(dashboardBtn).toHaveClass(/bg-blue-600/);
     await page.click('button:has-text("Policy Queue")');
@@ -182,54 +172,99 @@ test.describe('Navigation - Panel Switching', () => {
     await expect(dashboardBtn).not.toHaveClass(/bg-blue-600/);
   });
 
-  test('TC-NAV-014: rapid panel switching does not cause errors', async ({ page }) => {
-    const panels = ['Policy Queue', 'Claims', 'Fraud Detection', 'Dashboard', 'Risk Assessment', 'Event Stream'];
+  test('UI-018: Verify panel switching loads correct content', async ({ page }) => {
+    const panels = [
+      { label: 'Policy Queue', heading: 'Policy Submission Queue' },
+      { label: 'Risk Assessment', heading: 'AI Risk Assessment Engine' },
+      { label: 'Claims', heading: 'Claims Overview' },
+      { label: 'Documents', heading: 'Document Management' },
+      { label: 'Compliance', heading: 'Compliance & Regulatory' },
+      { label: 'Dashboard', heading: 'Dashboard Overview' },
+    ];
     for (const panel of panels) {
-      await page.click(`button:has-text("${panel}")`);
-      await page.waitForTimeout(300);
+      await page.click(`button:has-text("${panel.label}")`);
+      await page.waitForTimeout(500);
+      await expect(page.locator(`text=${panel.heading}`).first()).toBeVisible();
     }
-    await expect(page.locator('text=Event Stream Monitor')).toBeVisible();
   });
 
-  test('TC-NAV-015: navigating back to Dashboard restores KPI cards', async ({ page }) => {
-    await page.click('button:has-text("Claims")');
-    await page.waitForTimeout(500);
-    await page.click('button:has-text("Dashboard")');
-    await page.waitForSelector('text=Total Policies');
-    await expect(page.locator('text=Dashboard Overview')).toBeVisible();
+  test('UI-019: Verify Fraud Detection badge count shows 3', async ({ page }) => {
+    const fraudButton = page.locator('button:has-text("Fraud Detection")');
+    await expect(fraudButton).toBeVisible();
+    await expect(fraudButton.locator('span.rounded-full')).toContainText('3');
+  });
+
+  test('UI-020: Verify Notifications badge count shows 4', async ({ page }) => {
+    const notifButton = page.locator('button:has-text("Notifications")');
+    await expect(notifButton).toBeVisible();
+    await expect(notifButton.locator('span.rounded-full')).toContainText('4');
+  });
+
+  test('UI-021: Verify UW Workbench branding', async ({ page }) => {
+    await expect(page.locator('text=UW Workbench')).toBeVisible();
+    await expect(page.locator('text=Underwriting Platform')).toBeVisible();
+  });
+
+  test('UI-022: Verify grouped section headers', async ({ page }) => {
+    const sections = ['OVERVIEW', 'UNDERWRITING', 'OPERATIONS', 'INTELLIGENCE'];
+    for (const section of sections) {
+      await expect(page.locator(`text=${section}`).first()).toBeVisible();
+    }
   });
 });
 
-// ===========================================================================
-// TEST SUITE: Role Switching
-// ===========================================================================
-test.describe('Role Switching', () => {
+test.describe('Header & Role Switching (UI-023 to UI-030)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
   });
 
-  test('TC-ROLE-001: defaults to Underwriter role with Sarah Chen', async ({ page }) => {
+  test('UI-023: Verify Underwriter user info - Sarah Chen with SC avatar', async ({ page }) => {
     await expect(page.locator('text=Sarah Chen')).toBeVisible();
-    const uwButton = page.locator('button:has-text("Underwriter")');
-    await expect(uwButton).toHaveClass(/bg-blue-600/);
+    await expect(page.locator('text=SC').first()).toBeVisible();
   });
 
-  test('TC-ROLE-002: switches to Assistant role showing Alex Rivera', async ({ page }) => {
+  test('UI-024: Switch to Assistant role - Alex Rivera with AR avatar', async ({ page }) => {
     await page.click('button:has-text("Assistant")');
     await expect(page.locator('text=Alex Rivera')).toBeVisible();
+    await expect(page.locator('text=AR').first()).toBeVisible();
     const assistButton = page.locator('button:has-text("Assistant")');
     await expect(assistButton).toHaveClass(/bg-blue-600/);
   });
 
-  test('TC-ROLE-003: switches back to Underwriter role', async ({ page }) => {
+  test('UI-025: Switch back to Underwriter role from Assistant', async ({ page }) => {
     await page.click('button:has-text("Assistant")');
     await expect(page.locator('text=Alex Rivera')).toBeVisible();
     await page.click('button:has-text("Underwriter")');
     await expect(page.locator('text=Sarah Chen')).toBeVisible();
   });
 
-  test('TC-ROLE-004: role persists across panel navigation', async ({ page }) => {
+  test('UI-026: Verify search input placeholder text in header', async ({ page }) => {
+    const searchInput = page.locator('input[placeholder*="Search"]');
+    await expect(searchInput).toBeVisible();
+  });
+
+  test('UI-027: Verify Event Stream connected status with green dot', async ({ page }) => {
+    await expect(page.locator('text=Event Stream: Connected')).toBeVisible();
+    const greenDot = page.locator('header span.bg-green-500.animate-pulse');
+    await expect(greenDot).toBeVisible();
+  });
+
+  test('UI-028: Verify current date/time format in header', async ({ page }) => {
+    const headerTimeText = page.locator('header .text-xs.text-gray-400');
+    await expect(headerTimeText).toBeVisible();
+    const timeText = await headerTimeText.textContent();
+    expect(timeText).toMatch(/\w{3}\s+\d{1,2},\s+\d{4}/);
+  });
+
+  test('UI-029: Verify active role button has filled blue styling', async ({ page }) => {
+    const uwButton = page.locator('button:has-text("Underwriter")');
+    await expect(uwButton).toHaveClass(/bg-blue-600/);
+    const assistButton = page.locator('button:has-text("Assistant")');
+    await expect(assistButton).not.toHaveClass(/bg-blue-600/);
+  });
+
+  test('UI-030: Verify role persists across panel navigation', async ({ page }) => {
     await page.click('button:has-text("Assistant")');
     await expect(page.locator('text=Alex Rivera')).toBeVisible();
     await page.click('button:has-text("Policy Queue")');
@@ -238,57 +273,5 @@ test.describe('Role Switching', () => {
     await page.click('button:has-text("Claims")');
     await page.waitForTimeout(500);
     await expect(page.locator('text=Alex Rivera')).toBeVisible();
-  });
-
-  test('TC-ROLE-005: Underwriter shows action buttons on policy detail', async ({ page }) => {
-    await page.click('button:has-text("Policy Queue")');
-    await page.waitForSelector('text=Policy Submission Queue');
-    const reviewRow = page.locator('tbody tr', { has: page.locator('text=under review') }).first();
-    if (await reviewRow.count() > 0) {
-      await reviewRow.click();
-      await expect(page.locator('button:has-text("Approve")')).toBeVisible();
-      await expect(page.locator('button:has-text("Decline")')).toBeVisible();
-      await expect(page.locator('button:has-text("Refer")')).toBeVisible();
-    }
-  });
-
-  test('TC-ROLE-006: Assistant hides action buttons on policy detail', async ({ page }) => {
-    await page.click('button:has-text("Assistant")');
-    await page.click('button:has-text("Policy Queue")');
-    await page.waitForSelector('text=Policy Submission Queue');
-    const reviewRow = page.locator('tbody tr', { has: page.locator('text=under review') }).first();
-    if (await reviewRow.count() > 0) {
-      await reviewRow.click();
-      await page.waitForTimeout(300);
-      await expect(page.locator('button:has-text("Approve")')).not.toBeVisible();
-    }
-  });
-});
-
-// ===========================================================================
-// TEST SUITE: Header Elements
-// ===========================================================================
-test.describe('Header Elements', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-  });
-
-  test('TC-HDR-001: header displays current date/time', async ({ page }) => {
-    const headerTimeText = page.locator('header .text-xs.text-gray-400');
-    await expect(headerTimeText).toBeVisible();
-    const timeText = await headerTimeText.textContent();
-    expect(timeText).toMatch(/\w{3}\s+\d{1,2},\s+\d{4}/);
-  });
-
-  test('TC-HDR-002: event stream shows green dot and Connected', async ({ page }) => {
-    await expect(page.locator('text=Event Stream: Connected')).toBeVisible();
-    const greenDot = page.locator('header span.bg-green-500.animate-pulse');
-    await expect(greenDot).toBeVisible();
-  });
-
-  test('TC-HDR-003: role toggle buttons are both visible', async ({ page }) => {
-    await expect(page.locator('button:has-text("Underwriter")')).toBeVisible();
-    await expect(page.locator('button:has-text("Assistant")')).toBeVisible();
   });
 });
