@@ -253,7 +253,7 @@ export default function PolicyQueue({ userRole }: PolicyQueueProps) {
                 <div className="space-y-4 text-sm">
                   <div className="relative pl-6">
                     {[
-                      { date: 'Today', event: 'Under review by Sarah Chen', status: 'current' },
+                      { date: 'Today', event: 'Under review by Sunil Bhushan', status: 'current' },
                       { date: '1 day ago', event: 'Policy submitted', status: 'done' },
                       { date: '3 days ago', event: 'Application received', status: 'done' },
                       { date: '5 days ago', event: 'Initial inquiry', status: 'done' },

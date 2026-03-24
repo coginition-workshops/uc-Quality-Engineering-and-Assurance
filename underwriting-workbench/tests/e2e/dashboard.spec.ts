@@ -219,9 +219,9 @@ test.describe('Header & Role Switching (UI-023 to UI-030)', () => {
     await page.waitForLoadState('networkidle');
   });
 
-  test('UI-023: Verify Underwriter user info - Sarah Chen with SC avatar', async ({ page }) => {
-    await expect(page.locator('text=Sarah Chen')).toBeVisible();
-    await expect(page.locator('text=SC').first()).toBeVisible();
+    test('UI-023: Verify Underwriter user info - Sunil Bhushan with SB avatar', async ({ page }) => {
+      await expect(page.locator('text=Sunil Bhushan')).toBeVisible();
+      await expect(page.locator('text=SB').first()).toBeVisible();
   });
 
   test('UI-024: Switch to Assistant role - Alex Rivera with AR avatar', async ({ page }) => {
@@ -236,8 +236,8 @@ test.describe('Header & Role Switching (UI-023 to UI-030)', () => {
     await page.click('button:has-text("Assistant")');
     await expect(page.locator('text=Alex Rivera')).toBeVisible();
     await page.click('button:has-text("Underwriter")');
-    await expect(page.locator('text=Sarah Chen')).toBeVisible();
-  });
+      await expect(page.locator('text=Sunil Bhushan')).toBeVisible();
+    });
 
   test('UI-026: Verify search input placeholder text in header', async ({ page }) => {
     const searchInput = page.locator('input[placeholder*="Search"]');

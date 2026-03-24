@@ -64,7 +64,7 @@ export default function Home() {
         <Header
           userRole={userRole}
           onRoleChange={setUserRole}
-          userName={userRole === 'underwriter' ? 'Sarah Chen' : 'Alex Rivera'}
+          userName={userRole === 'underwriter' ? 'Sunil Bhushan' : 'Alex Rivera'}
         />
         <main className="flex-1 overflow-y-auto">
           {renderPanel()}
