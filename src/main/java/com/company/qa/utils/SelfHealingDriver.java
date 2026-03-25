@@ -122,8 +122,8 @@ public class SelfHealingDriver {
         }
 
         if (bestMatch != null && bestScore >= threshold) {
-            log.info("DOM healing found match for '{}' with score {:.2f} (threshold {})",
-                    elementName, bestScore, threshold);
+            log.info("DOM healing found match for '{}' with score {} (threshold {})",
+                    elementName, String.format("%.2f", bestScore), threshold);
 
             // Build a CSS selector for the healed element
             String healedSelector = buildCssSelector(bestMatch);
@@ -138,7 +138,7 @@ public class SelfHealingDriver {
             }
         }
 
-        log.error("Self-healing failed for '{}'. Best score: {:.2f}", elementName, bestScore);
+        log.error("Self-healing failed for '{}'. Best score: {}", elementName, String.format("%.2f", bestScore));
         throw new NoSuchElementException(
                 "Self-healing failed for '" + elementName + "'. Best similarity: " + bestScore);
     }

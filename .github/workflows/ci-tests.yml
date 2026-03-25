@@ -54,6 +54,7 @@ jobs:
         uses: nanasess/setup-chromedriver@v2
 
       - name: Run Smoke Tests
+        id: run-smoke
         run: |
           mvn clean test \
             -Dcucumber.filter.tags="${{ github.event.inputs.tags || '@smoke' }}" \
@@ -63,7 +64,7 @@ jobs:
         continue-on-error: true
 
       - name: Rerun Failed Tests
-        if: failure() || steps.smoke-tests.outcome == 'failure'
+        if: steps.run-smoke.outcome == 'failure'
         run: |
           if [ -f target/rerun.txt ] && [ -s target/rerun.txt ]; then
             echo "Rerunning failed scenarios..."
