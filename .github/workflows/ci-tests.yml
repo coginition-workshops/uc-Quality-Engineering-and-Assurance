@@ -2,9 +2,9 @@ name: BDD Selenium Cucumber CI
 
 on:
   push:
-    branches: [main, master, develop]
+    branches: [main, master, develop, 'feature/**']
   pull_request:
-    branches: [main, master]
+    branches: [main, master, develop]
   workflow_dispatch:
     inputs:
       tags:
@@ -143,6 +143,55 @@ jobs:
           path: allure-results/
           retention-days: 7
 
+  # --- Analyze Failures & Trigger Devin Self-Healing ---
+  analyze-failures:
+    name: Analyze Failures
+    runs-on: ubuntu-latest
+    needs: smoke-tests
+    if: needs.smoke-tests.result == 'failure'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download Failure Screenshots
+        uses: actions/download-artifact@v4
+        with:
+          pattern: failure-screenshots-*
+          merge-multiple: true
+          path: failure-evidence
+        continue-on-error: true
+
+      - name: Download Cucumber Reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cucumber-reports-*
+          merge-multiple: true
+          path: failure-reports
+        continue-on-error: true
+
+      - name: Trigger Devin Analysis
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[Auto] Test failures in run #${context.runNumber}`,
+              body: `## Automated Test Failure Report\n\n` +
+                    `**Run:** #${context.runNumber}\n` +
+                    `**Branch:** ${context.ref}\n` +
+                    `**Commit:** ${context.sha}\n` +
+                    `**Workflow:** ${context.workflow}\n\n` +
+                    `### Action Required\n` +
+                    `@devin-ai-integration please analyze the test failures and apply self-healing if applicable.\n\n` +
+                    `### Failure Categories to Check\n` +
+                    `- [ ] Locator broken → self-heal via DOM similarity\n` +
+                    `- [ ] Timing/flaky → add waits or retry\n` +
+                    `- [ ] App bug → create Jira bug ticket\n\n` +
+                    `[View full run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`,
+              labels: ['test-failure', 'devin-analyze']
+            });
+
   # --- Allure Report Generation ---
   allure-report:
     name: Generate Allure Report
@@ -153,16 +202,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Download Allure Results
+      - name: Download All Allure Results
         uses: actions/download-artifact@v4
         with:
-          name: allure-results-chrome
-          path: allure-results/
+          pattern: allure-results-*
+          merge-multiple: true
+          path: allure-results-merged
 
       - name: Generate Allure Report
         uses: simple-elf/allure-report-action@v1.9
         with:
-          allure_results: allure-results
+          allure_results: allure-results-merged
           allure_history: allure-history
           keep_reports: 20
 
@@ -179,7 +229,7 @@ jobs:
     name: Notify Results
     runs-on: ubuntu-latest
     if: always()
-    needs: [smoke-tests, allure-report]
+    needs: [smoke-tests, allure-report, analyze-failures]
     steps:
       - name: Send Slack Notification
         if: env.SLACK_WEBHOOK_URL != ''
@@ -191,6 +241,10 @@ jobs:
           if [ "$STATUS" != "success" ]; then
             EMOJI="❌"
           fi
+          HEALING=""
+          if [ "${{ needs.analyze-failures.result }}" == "success" ]; then
+            HEALING="\n🔧 Self-healing analysis triggered — check GitHub Issues for details"
+          fi
           curl -s -X POST "$SLACK_WEBHOOK_URL" \
             -H 'Content-Type: application/json' \
-            -d "{\"text\": \"${EMOJI} *QA Pipeline* — ${STATUS}\\nRepo: ${{ github.repository }}\\nBranch: ${{ github.ref_name }}\\nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}"
+            -d "{\"text\": \"${EMOJI} *QA Pipeline* — ${STATUS}\\nRepo: ${{ github.repository }}\\nBranch: ${{ github.ref_name }}\\nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}${HEALING}\"}"
