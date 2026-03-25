@@ -1,0 +1,37 @@
+# Build output
+target/
+build/
+
+# IDE
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+.vscode/
+*.swp
+*.swo
+
+# Maven
+*.jar
+*.class
+
+# Allure
+allure-results/
+allure-report/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets (never commit)
+.env
+*.env.local
+credentials.json
+
+# WebDriver binaries
+drivers/
