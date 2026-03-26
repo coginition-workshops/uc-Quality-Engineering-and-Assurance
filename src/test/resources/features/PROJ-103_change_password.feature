@@ -22,7 +22,7 @@ Feature: Change Password
     When the user enters current password "SecureP@ss123" in change password form
     And the user enters new password "NewSecureP@ss456" in change password form
     And the user enters confirm new password "NewSecureP@ss456"
-    And the user clicks the "Update Password" button
+    And the user clicks the update password button
     Then a change password success message should be displayed
     And the change password success message should contain "Password changed successfully"
 
@@ -32,7 +32,7 @@ Feature: Change Password
     When the user enters current password "WrongPassword" in change password form
     And the user enters new password "NewSecureP@ss456" in change password form
     And the user enters confirm new password "NewSecureP@ss456"
-    And the user clicks the "Update Password" button
+    And the user clicks the update password button
     Then a change password error message should be displayed
     And the change password error message should contain "Current password is incorrect"
 
@@ -42,7 +42,7 @@ Feature: Change Password
     When the user enters current password "SecureP@ss123" in change password form
     And the user enters new password "NewSecureP@ss456" in change password form
     And the user enters confirm new password "DifferentP@ss789"
-    And the user clicks the "Update Password" button
+    And the user clicks the update password button
     Then a change password error message should be displayed
     And the change password error message should contain "New passwords do not match"
 
@@ -52,7 +52,7 @@ Feature: Change Password
     When the user enters current password "SecureP@ss123" in change password form
     And the user enters new password "<weak_password>" in change password form
     And the user enters confirm new password "<weak_password>"
-    And the user clicks the "Update Password" button
+    And the user clicks the update password button
     Then a change password error message should be displayed
     And the change password error message should contain "Password must be at least 8 characters"
 
@@ -68,6 +68,6 @@ Feature: Change Password
     When the user enters current password "SecureP@ss123" in change password form
     And the user enters new password "SecureP@ss123" in change password form
     And the user enters confirm new password "SecureP@ss123"
-    And the user clicks the "Update Password" button
+    And the user clicks the update password button
     Then a change password error message should be displayed
     And the change password error message should contain "New password must be different from current password"

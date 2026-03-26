@@ -4,6 +4,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.ui.Select;
 
 import java.util.List;
 import java.util.Map;
@@ -134,8 +135,7 @@ public class TransactionHistoryPage extends BasePage {
 
     public void selectStatusFilter(String status) {
         log.info("Selecting status filter: {}", status);
-        org.openqa.selenium.support.ui.Select select =
-                new org.openqa.selenium.support.ui.Select(waitForVisibility(statusFilter));
+        Select select = new Select(waitForVisibility(statusFilter));
         select.selectByVisibleText(status);
     }
 

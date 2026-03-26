@@ -55,13 +55,9 @@ public class ForgotPasswordStepDefs {
         forgotPasswordPage.enterEmail(email);
     }
 
-    @When("the user clicks the {string} button")
-    public void theUserClicksTheButton(String buttonText) {
-        if ("Send Reset Link".equals(buttonText)) {
-            forgotPasswordPage.clickSendResetLink();
-        } else if ("Update Password".equals(buttonText)) {
-            // handled in ChangePasswordStepDefs
-        }
+    @When("the user clicks the send reset link button")
+    public void theUserClicksTheSendResetLinkButton() {
+        forgotPasswordPage.clickSendResetLink();
     }
 
     @Then("a forgot password success message should be displayed")

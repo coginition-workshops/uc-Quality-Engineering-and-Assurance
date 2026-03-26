@@ -15,7 +15,7 @@ Feature: Forgot Password / Password Reset
   Scenario: Successful password reset request with valid registered email
     Given the user is on the forgot password page
     When the user enters forgot password email "testuser@example.com"
-    And the user clicks the "Send Reset Link" button
+    And the user clicks the send reset link button
     Then a forgot password success message should be displayed
     And the forgot password success message should contain "Password reset link has been sent to your email"
 
@@ -23,7 +23,7 @@ Feature: Forgot Password / Password Reset
   Scenario: Password reset request with unregistered email
     Given the user is on the forgot password page
     When the user enters forgot password email "unknown@example.com"
-    And the user clicks the "Send Reset Link" button
+    And the user clicks the send reset link button
     Then a forgot password error message should be displayed
     And the forgot password error message should contain "No account found with this email"
 
@@ -31,7 +31,7 @@ Feature: Forgot Password / Password Reset
   Scenario: Password reset request with empty email
     Given the user is on the forgot password page
     When the user enters forgot password email ""
-    And the user clicks the "Send Reset Link" button
+    And the user clicks the send reset link button
     Then a forgot password error message should be displayed
     And the forgot password error message should contain "Email is required"
 
@@ -39,7 +39,7 @@ Feature: Forgot Password / Password Reset
   Scenario Outline: Password reset request with invalid email format
     Given the user is on the forgot password page
     When the user enters forgot password email "<email>"
-    And the user clicks the "Send Reset Link" button
+    And the user clicks the send reset link button
     Then a forgot password error message should be displayed
     And the forgot password error message should contain "Please enter a valid email address"
 

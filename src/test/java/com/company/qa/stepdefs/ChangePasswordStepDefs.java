@@ -78,7 +78,7 @@ public class ChangePasswordStepDefs {
         changePasswordPage.enterConfirmNewPassword(password);
     }
 
-    @When("the user clicks the \"Update Password\" button")
+    @When("the user clicks the update password button")
     public void theUserClicksTheUpdatePasswordButton() {
         changePasswordPage.clickUpdatePassword();
     }
