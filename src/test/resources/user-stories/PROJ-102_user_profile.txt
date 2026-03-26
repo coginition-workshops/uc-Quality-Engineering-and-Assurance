@@ -1,0 +1,59 @@
+Story: PROJ-102
+Title: User Profile Management
+Status: Ready for QA Automation
+Type: User Story
+Priority: Medium
+Labels: regression
+
+Description:
+As a logged-in user,
+I want to view and update my profile information,
+So that I can keep my personal details accurate and up to date.
+
+Acceptance Criteria:
+
+AC1: User can navigate to the profile page
+- Given the user is logged in
+- When the user clicks on "My Profile" in the navigation menu
+- Then the profile page should be displayed
+- And the user's current information should be pre-populated (name, email, phone)
+
+AC2: User can update their display name
+- Given the user is on the profile page
+- When the user updates the display name to "Updated User"
+- And the user clicks the "Save Changes" button
+- Then a success message should be displayed: "Profile updated successfully"
+- And the display name should reflect the updated value
+
+AC3: User can update their phone number
+- Given the user is on the profile page
+- When the user updates the phone number to "555-123-4567"
+- And the user clicks the "Save Changes" button
+- Then a success message should be displayed: "Profile updated successfully"
+
+AC4: Profile update fails with invalid phone number
+- Given the user is on the profile page
+- When the user enters an invalid phone number (e.g., "abc", "12", "555-abc-defg")
+- And the user clicks the "Save Changes" button
+- Then a validation error should be displayed: "Please enter a valid phone number"
+
+AC5: Profile update fails with empty display name
+- Given the user is on the profile page
+- When the user clears the display name field
+- And the user clicks the "Save Changes" button
+- Then a validation error should be displayed: "Display name is required"
+
+AC6: Email field is read-only on profile page
+- Given the user is on the profile page
+- Then the email field should be displayed but not editable
+
+AC7: User can cancel profile changes
+- Given the user is on the profile page
+- When the user modifies the display name
+- And the user clicks the "Cancel" button
+- Then the profile fields should revert to original values
+
+Additional Notes:
+- Profile page URL: /profile
+- Display name must be between 2 and 50 characters
+- Phone number format: US format (xxx-xxx-xxxx) or international format
