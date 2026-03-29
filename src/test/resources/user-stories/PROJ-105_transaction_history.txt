@@ -1,0 +1,61 @@
+Story: PROJ-105
+Title: Transaction History
+Status: Ready for QA Automation
+Type: User Story
+Priority: High
+Labels: smoke, regression
+
+Description:
+As a logged-in user,
+I want to view my transaction history,
+So that I can track my past activities and financial records.
+
+Acceptance Criteria:
+
+AC1: User can navigate to the Transaction History page
+- Given the user is logged in
+- When the user clicks "Transaction History" in the navigation menu
+- Then the transaction history page should be displayed
+- And the page title should contain "Transaction History"
+
+AC2: Transaction list is displayed with correct columns
+- Given the user is on the transaction history page
+- Then the transaction table should be displayed
+- And the table should contain columns: Date, Description, Amount, Status
+- And transactions should be sorted by date (most recent first)
+
+AC3: User can filter transactions by date range
+- Given the user is on the transaction history page
+- When the user selects a start date "2025-01-01"
+- And the user selects an end date "2025-12-31"
+- And the user clicks the "Apply Filter" button
+- Then only transactions within the selected date range should be displayed
+
+AC4: User can filter transactions by status
+- Given the user is on the transaction history page
+- When the user selects status filter "Completed"
+- Then only transactions with "Completed" status should be displayed
+
+AC5: No transactions message
+- Given the user is on the transaction history page
+- When there are no transactions matching the applied filters
+- Then a message should be displayed: "No transactions found"
+
+AC6: Transaction details can be viewed
+- Given the user is on the transaction history page
+- When the user clicks on a transaction row
+- Then the transaction detail modal/page should be displayed
+- And the detail should show: date, description, amount, status, reference number
+
+AC7: Pagination works correctly
+- Given the user is on the transaction history page
+- And there are more than 10 transactions
+- Then pagination controls should be displayed
+- When the user clicks "Next"
+- Then the next page of transactions should be displayed
+
+Additional Notes:
+- Transaction history URL: /transactions
+- Default view shows last 30 days
+- Amount should be formatted with currency symbol
+- Status values: Completed, Pending, Failed, Cancelled

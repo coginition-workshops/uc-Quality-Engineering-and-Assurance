@@ -1,0 +1,301 @@
+name: BDD Selenium Cucumber CI
+
+on:
+  push:
+    branches: [main, master, develop, 'feature/**']
+  pull_request:
+    branches: [main, master, develop]
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: 'Cucumber tags to run (e.g., @smoke, @regression)'
+        required: false
+        default: '@smoke'
+      browser:
+        description: 'Browser to run tests on'
+        required: false
+        default: 'chrome'
+        type: choice
+        options:
+          - chrome
+          - firefox
+          - edge
+
+env:
+  JAVA_VERSION: '17'
+  MAVEN_OPTS: '-Xmx1024m'
+
+jobs:
+  # --- Smoke Tests ---
+  smoke-tests:
+    name: Smoke Tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: 'stable'
+
+      - name: Set up ChromeDriver
+        uses: nanasess/setup-chromedriver@v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Start Test Stub App
+        run: |
+          cd test-stub-app && npm install
+          TEST_USER_PASSWORD=SecureP@ss123 node server.js &
+          sleep 3
+          curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/login | grep 200
+
+      - name: Run Smoke Tests
+        id: run-smoke
+        run: |
+          mvn clean test \
+            -Dcucumber.filter.tags="${{ github.event.inputs.tags || '@smoke' }}" \
+            -Dbrowser=${{ matrix.browser }} \
+            -Dheadless=true \
+            -Dparallel.count=4
+        continue-on-error: true
+
+      - name: Rerun Failed Tests
+        if: steps.run-smoke.outcome == 'failure'
+        run: |
+          if [ -f target/rerun.txt ] && [ -s target/rerun.txt ]; then
+            echo "Rerunning failed scenarios..."
+            mvn test \
+              -Dcucumber.features="@target/rerun.txt" \
+              -Dbrowser=${{ matrix.browser }} \
+              -Dheadless=true
+          fi
+        continue-on-error: true
+
+      - name: Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.browser }}
+          path: allure-results/
+          retention-days: 7
+
+      - name: Upload Screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-screenshots-${{ matrix.browser }}
+          path: target/screenshots/
+          retention-days: 7
+
+      - name: Upload Cucumber Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-reports-${{ matrix.browser }}
+          path: |
+            target/cucumber-report.json
+            target/cucumber-html-report.html
+          retention-days: 7
+
+  # --- Regression Tests (on main/master push only) ---
+  regression-tests:
+    name: Regression Tests
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    needs: smoke-tests
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: 'stable'
+
+      - name: Set up ChromeDriver
+        uses: nanasess/setup-chromedriver@v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Start Test Stub App
+        run: |
+          cd test-stub-app && npm install
+          TEST_USER_PASSWORD=SecureP@ss123 node server.js &
+          sleep 3
+          curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/login | grep 200
+
+      - name: Run Regression Tests
+        run: |
+          mvn clean test \
+            -Dcucumber.filter.tags="@regression" \
+            -Dbrowser=chrome \
+            -Dheadless=true \
+            -Dparallel.count=4
+        continue-on-error: true
+
+      - name: Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-regression
+          path: allure-results/
+          retention-days: 7
+
+  # --- Analyze Failures & Trigger Devin Self-Healing ---
+  analyze-failures:
+    name: Analyze Failures
+    runs-on: ubuntu-latest
+    needs: smoke-tests
+    if: needs.smoke-tests.result == 'failure'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download Failure Screenshots
+        uses: actions/download-artifact@v4
+        with:
+          pattern: failure-screenshots-*
+          merge-multiple: true
+          path: failure-evidence
+        continue-on-error: true
+
+      - name: Download Cucumber Reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cucumber-reports-*
+          merge-multiple: true
+          path: failure-reports
+        continue-on-error: true
+
+      - name: Trigger Devin Analysis
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[Auto] Test failures in run #${context.runNumber}`,
+              body: `## Automated Test Failure Report\n\n` +
+                    `**Run:** #${context.runNumber}\n` +
+                    `**Branch:** ${context.ref}\n` +
+                    `**Commit:** ${context.sha}\n` +
+                    `**Workflow:** ${context.workflow}\n\n` +
+                    `### Action Required\n` +
+                    `@devin-ai-integration please analyze the test failures and apply self-healing if applicable.\n\n` +
+                    `### Failure Categories to Check\n` +
+                    `- [ ] Locator broken → self-heal via DOM similarity\n` +
+                    `- [ ] Timing/flaky → add waits or retry\n` +
+                    `- [ ] App bug → create Jira bug ticket\n\n` +
+                    `[View full run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`,
+              labels: ['test-failure', 'devin-analyze']
+            });
+
+  # --- Allure Report Generation ---
+  allure-report:
+    name: Generate Allure Report
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [smoke-tests]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download All Allure Results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          merge-multiple: true
+          path: allure-results-merged
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Install Allure CLI
+        run: |
+          curl -sL https://github.com/allure-framework/allure2/releases/download/2.27.0/allure-2.27.0.tgz | tar -xz -C /opt/
+          echo "/opt/allure-2.27.0/bin" >> $GITHUB_PATH
+
+      - name: Download Allure History
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh-pages-history
+        continue-on-error: true
+
+      - name: Prepare Allure History
+        run: |
+          mkdir -p allure-results-merged/history
+          if [ -d gh-pages-history/history ]; then
+            cp -r gh-pages-history/history/* allure-results-merged/history/ || true
+          fi
+
+      - name: Generate Allure Report
+        run: |
+          allure generate allure-results-merged -o allure-report --clean
+
+      - name: Prepare GitHub Pages Content
+        run: |
+          mkdir -p allure-history
+          cp -r allure-report/* allure-history/
+
+      - name: Deploy Allure Report to GitHub Pages
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-history
+
+  # --- Slack Notification ---
+  notify:
+    name: Notify Results
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [smoke-tests, allure-report, analyze-failures]
+    steps:
+      - name: Send Slack Notification
+        if: env.SLACK_WEBHOOK_URL != ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          STATUS="${{ needs.smoke-tests.result }}"
+          EMOJI="✅"
+          if [ "$STATUS" != "success" ]; then
+            EMOJI="❌"
+          fi
+          HEALING=""
+          if [ "${{ needs.analyze-failures.result }}" == "success" ]; then
+            HEALING="\n🔧 Self-healing analysis triggered — check GitHub Issues for details"
+          fi
+          curl -s -X POST "$SLACK_WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -d "{\"text\": \"${EMOJI} *QA Pipeline* — ${STATUS}\\nRepo: ${{ github.repository }}\\nBranch: ${{ github.ref_name }}\\nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}${HEALING}\"}"
