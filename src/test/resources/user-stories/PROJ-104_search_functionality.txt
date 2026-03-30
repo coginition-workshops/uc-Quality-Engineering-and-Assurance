@@ -1,0 +1,58 @@
+Story: PROJ-104
+Title: Search Functionality
+Status: Ready for QA Automation
+Type: User Story
+Priority: Medium
+Labels: regression
+
+Description:
+As a logged-in user,
+I want to search for content within the application,
+So that I can quickly find the information I need.
+
+Acceptance Criteria:
+
+AC1: Search bar is visible on the dashboard
+- Given the user is logged in and on the dashboard
+- Then the search bar should be visible in the header area
+
+AC2: Search with valid query returns results
+- Given the user is on the dashboard
+- When the user enters "transactions" in the search bar
+- And the user clicks the search button or presses Enter
+- Then the search results page should be displayed
+- And the results should contain items matching "transactions"
+- And the result count should be displayed
+
+AC3: Search with no matching results
+- Given the user is on the dashboard
+- When the user enters "xyznonexistent123" in the search bar
+- And the user submits the search
+- Then a "No results found" message should be displayed
+- And a suggestion to refine the search should be shown
+
+AC4: Search with empty query
+- Given the user is on the dashboard
+- When the user leaves the search bar empty
+- And the user clicks the search button
+- Then a validation message should be displayed: "Please enter a search term"
+
+AC5: Search results can be cleared
+- Given the user has performed a search and results are displayed
+- When the user clicks the "Clear" button or clears the search bar
+- Then the search results should be cleared
+- And the user should return to the default dashboard view
+
+AC6: Search with special characters
+- Given the user is on the dashboard
+- When the user enters special characters like "<script>alert('xss')</script>"
+- And the user submits the search
+- Then the input should be sanitized
+- And no XSS attack should execute
+- And appropriate results or "No results found" should be displayed
+
+Additional Notes:
+- Search URL: /search?q={query}
+- Search should be case-insensitive
+- Minimum search query length: 2 characters
+- Results should be paginated (10 per page)
